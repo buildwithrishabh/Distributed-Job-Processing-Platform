@@ -2501,6 +2501,11 @@ tbody tr.clickable-row:hover .worker-icon {
 /* List Panel & Toolbars */
 .list-panel {
   padding-bottom: 0;
+  overflow: visible;
+}
+
+.list-panel .table-wrap {
+  border-radius: 0 0 12px 12px;
 }
 
 .list-toolbar {
