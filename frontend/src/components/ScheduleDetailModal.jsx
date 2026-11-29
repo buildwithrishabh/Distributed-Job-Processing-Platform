@@ -24,6 +24,7 @@ const TIMEZONES = [
   "America/Los_Angeles",
   "Europe/London",
   "Asia/Tokyo",
+  "Asia/Singapore",
 ];
 
 const scheduleStatusKind = (status) => {
@@ -49,7 +50,6 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
   const [copiedId, setCopiedId] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  // Edit form state
   const [editName, setEditName] = useState("");
   const [editCron, setEditCron] = useState("");
   const [editTimezone, setEditTimezone] = useState("UTC");
@@ -190,6 +190,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
                     <Field label="Cron expression">
                       <input
                         required
+                        className="mono"
                         value={editCron}
                         onChange={(e) => setEditCron(e.target.value)}
                       />
@@ -286,7 +287,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
                       <tr>
                         <th>Triggered</th>
                         <th>Status</th>
-                        <th>Job</th>
+                        <th>Job / Note</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -312,7 +313,9 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
                                 {shortId(ex.jobId)}
                               </button>
                             ) : (
-                              <span className="muted">—</span>
+                              <span className="muted" style={{ fontSize: "12px" }}>
+                                {ex.error || "—"}
+                              </span>
                             )}
                           </td>
                         </tr>

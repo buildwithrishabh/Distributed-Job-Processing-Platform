@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarClock, LoaderCircle, Plus, Settings2, Shield, Sparkles, X } from "lucide-react";
+import { CalendarClock, LoaderCircle, Plus, Settings2, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
 import { Field, InlineError } from "./Common";
@@ -11,6 +11,7 @@ const TIMEZONES = [
   "America/Los_Angeles",
   "Europe/London",
   "Asia/Tokyo",
+  "Asia/Singapore",
 ];
 
 const CRON_PRESETS = [
@@ -18,7 +19,19 @@ const CRON_PRESETS = [
   { label: "Every 5 mins", expr: "*/5 * * * *" },
   { label: "Hourly", expr: "0 * * * *" },
   { label: "Daily 9 AM", expr: "0 9 * * *" },
+  { label: "Mon 9 AM", expr: "0 9 * * 1" },
 ];
+
+const describeCron = (expr = "") => {
+  const map = {
+    "* * * * *": "Runs every minute",
+    "*/5 * * * *": "Runs every 5 minutes",
+    "0 * * * *": "Runs at minute 0 of every hour",
+    "0 9 * * *": "Runs daily at 09:00 in the selected timezone",
+    "0 9 * * 1": "Runs every Monday at 09:00 in the selected timezone",
+  };
+  return map[expr.trim()] || "Format: minute · hour · day · month · weekday";
+};
 
 export function ScheduleCreateModal({ onClose, onCreated }) {
   const [busy, setBusy] = useState(false);
@@ -112,6 +125,16 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
         </div>
 
         <div className="modal-body">
+          <div className="info-callout">
+            <span>⏱</span>
+            <div>
+              <strong>Distributed Scheduler · BullMQ</strong>
+              <p>
+                Persisted in MongoDB with UTC-normalized timestamps and automatic worker dispatch.
+              </p>
+            </div>
+          </div>
+
           <div className="template-pills">
             <span className="template-pills-label">
               <Sparkles size={12} color="var(--primary)" /> Quick templates:
@@ -131,6 +154,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
               Weekly Audit
             </button>
           </div>
+
           <form id="create-schedule-form" onSubmit={submit} className="form-stack modal-form">
             <div className="form-row-2">
               <Field label="Schedule name">
@@ -142,13 +166,22 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 />
               </Field>
               <Field label="Schedule type">
-                <select
-                  value={scheduleType}
-                  onChange={(e) => setScheduleType(e.target.value)}
-                >
-                  <option value="RECURRING">RECURRING (Cron)</option>
-                  <option value="ONCE">ONCE (One-time)</option>
-                </select>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    className={`button small full ${scheduleType === "RECURRING" ? "primary" : "secondary"}`}
+                    onClick={() => setScheduleType("RECURRING")}
+                  >
+                    Recurring (Cron)
+                  </button>
+                  <button
+                    type="button"
+                    className={`button small full ${scheduleType === "ONCE" ? "primary" : "secondary"}`}
+                    onClick={() => setScheduleType("ONCE")}
+                  >
+                    One-time
+                  </button>
+                </div>
               </Field>
             </div>
 
@@ -164,9 +197,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             ) : (
               <>
                 <div className="template-pills">
-                  <span className="template-pills-label">
-                    <Sparkles size={12} color="var(--primary)" /> Cron presets:
-                  </span>
+                  <span className="template-pills-label">Cron presets:</span>
                   {CRON_PRESETS.map((p) => (
                     <button
                       key={p.expr}
@@ -182,10 +213,14 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                   <Field label="Cron expression">
                     <input
                       required
+                      className="mono"
                       placeholder="*/5 * * * *"
                       value={cronExpression}
                       onChange={(e) => setCronExpression(e.target.value)}
                     />
+                    <small className="muted" style={{ fontSize: "11px", marginTop: 4 }}>
+                      {describeCron(cronExpression)}
+                    </small>
                   </Field>
                   <Field label="Timezone">
                     <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>

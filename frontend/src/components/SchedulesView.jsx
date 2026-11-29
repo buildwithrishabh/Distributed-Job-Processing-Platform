@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   CalendarClock,
+  CheckCircle2,
+  Clock3,
   LoaderCircle,
   Pause,
+  PauseCircle,
   Play,
   Plus,
   RefreshCw,
@@ -15,6 +19,7 @@ import { api } from "../api";
 import { errorText, fmtDate, shortId } from "../utils";
 import { ErrorPanel, PageHeading } from "./Common";
 import { EmptyState, LoadingRows, Pagination } from "./JobsTable";
+import { Metric } from "./MetricsCards";
 
 const SCHEDULE_STATUSES = [
   { value: "", label: "All statuses" },
@@ -29,6 +34,20 @@ const statusKind = (status) => {
   if (status === "PAUSED") return "retrying";
   if (status === "CANCELLED") return "cancelled";
   return "pending";
+};
+
+const formatRelative = (dateValue) => {
+  if (!dateValue) return "";
+  const diffMs = new Date(dateValue).getTime() - Date.now();
+  if (Number.isNaN(diffMs)) return "";
+  if (diffMs <= 0) return "due now";
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return `in ${Math.ceil(diffMs / 1000)}s`;
+  if (mins < 60) return `in ${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `in ${hrs}h ${mins % 60}m`;
+  const days = Math.floor(hrs / 24);
+  return `in ${days}d ${hrs % 24}h`;
 };
 
 export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
@@ -68,7 +87,8 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
     }
   };
 
-  const filtered = (data?.schedules || []).filter((s) => {
+  const allSchedules = data?.schedules || [];
+  const filtered = allSchedules.filter((s) => {
     if (!search.trim()) return true;
     const q = search.trim().toLowerCase();
     return (
@@ -82,18 +102,49 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
   const pagination = data?.pagination || {};
   const pages = Math.max(1, pagination.totalPages || 1);
 
+  const activeCount = allSchedules.filter((s) => s.status === "ACTIVE").length;
+  const pausedCount = allSchedules.filter((s) => s.status === "PAUSED").length;
+  const totalRuns = allSchedules.reduce((acc, s) => acc + (s.runCount || 0), 0);
+
   return (
     <>
       <PageHeading
         eyebrow="SCHEDULER"
         title="Schedules"
-        description="Manage one-time and recurring cron job schedules across timezones."
+        description="Orchestrate one-time and recurring cron jobs with timezone & misfire protection."
         action={
           <button className="button primary" onClick={onCreate}>
             <Plus size={16} /> Create schedule
           </button>
         }
       />
+
+      <div className="metric-grid">
+        <Metric
+          label="Total schedules"
+          value={data ? pagination.total ?? allSchedules.length : undefined}
+          icon={CalendarClock}
+          note="Across your workspace"
+        />
+        <Metric
+          label="Active (page)"
+          value={data ? activeCount : undefined}
+          icon={CheckCircle2}
+          note="Polling every 5s"
+        />
+        <Metric
+          label="Paused (page)"
+          value={data ? pausedCount : undefined}
+          icon={PauseCircle}
+          note="Temporarily suspended"
+        />
+        <Metric
+          label="Executions (page)"
+          value={data ? totalRuns : undefined}
+          icon={Activity}
+          note="Total triggered runs"
+        />
+      </div>
 
       <section className="panel list-panel">
         <div className="list-toolbar">
@@ -117,21 +168,13 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             )}
           </div>
 
-          <div className="filter-label">
+          <label className="filter-label">
             <span>Status</span>
             <select
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
                 setPage(1);
-              }}
-              style={{
-                background: "var(--surface)",
-                color: "var(--text)",
-                border: "1px solid var(--border)",
-                borderRadius: "8px",
-                padding: "6px 10px",
-                fontSize: "13px",
               }}
             >
               {SCHEDULE_STATUSES.map((opt) => (
@@ -140,7 +183,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
 
           <div className="toolbar-right">
             <span>
@@ -168,7 +211,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
               title="Refresh"
               aria-label="Refresh schedules"
             >
-              <RefreshCw size={14} />
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
             </button>
           </div>
         </div>
@@ -202,108 +245,123 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((s) => (
-                  <tr
-                    key={s.scheduleId}
-                    className="clickable-row"
-                    onClick={() => onSelectSchedule(s.scheduleId)}
-                  >
-                    <td>
-                      <strong>{s.name}</strong>
-                      <div className="muted mono" style={{ fontSize: "12px" }}>
-                        {shortId(s.scheduleId)}
-                      </div>
-                    </td>
-                    <td>
-                      <div>
-                        <span className="priority">{s.scheduleType}</span>{" "}
-                        <span className="mono" style={{ fontSize: "12px" }}>
-                          {s.scheduleType === "RECURRING"
-                            ? s.cronExpression
-                            : fmtDate(s.runAt)}
+                {filtered.map((s) => {
+                  const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt) : "";
+                  return (
+                    <tr
+                      key={s.scheduleId}
+                      className="clickable-row"
+                      onClick={() => onSelectSchedule(s.scheduleId)}
+                    >
+                      <td>
+                        <strong>{s.name}</strong>
+                        <div className="muted mono" style={{ fontSize: "12px" }}>
+                          {shortId(s.scheduleId)}
+                          {s.payload?.to ? ` · ${s.payload.to}` : ""}
+                        </div>
+                      </td>
+                      <td>
+                        <div>
+                          <span className="priority">{s.scheduleType}</span>{" "}
+                          <span className="mono" style={{ fontSize: "12px" }}>
+                            {s.scheduleType === "RECURRING"
+                              ? s.cronExpression
+                              : fmtDate(s.runAt)}
+                          </span>
+                        </div>
+                        <div className="muted" style={{ fontSize: "12px" }}>
+                          {s.timezone || "UTC"} · {s.misfirePolicy || "SKIP"}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`status status-${statusKind(s.status)}`}>
+                          <i />
+                          {s.status}
                         </span>
-                      </div>
-                      <div className="muted" style={{ fontSize: "12px" }}>
-                        {s.timezone || "UTC"}
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`status status-${statusKind(s.status)}`}>
-                        <i />
-                        {s.status}
-                      </span>
-                    </td>
-                    <td>{fmtDate(s.nextRunAt)}</td>
-                    <td>{fmtDate(s.lastRunAt)}</td>
-                    <td>
-                      <span>{s.runCount ?? 0}</span>
-                      {s.failureCount > 0 && (
-                        <span style={{ color: "var(--red-text)", marginLeft: 6 }}>
-                          ({s.failureCount} failed)
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        {s.status === "ACTIVE" && (
-                          <button
-                            className="button small secondary"
-                            disabled={busyId === s.scheduleId}
-                            onClick={(e) =>
-                              runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
-                            }
+                      </td>
+                      <td>
+                        <div>{fmtDate(s.nextRunAt)}</div>
+                        {rel && (
+                          <div
+                            className="muted"
+                            style={{ fontSize: "11px", display: "flex", alignItems: "center", gap: 4 }}
                           >
-                            {busyId === s.scheduleId ? (
-                              <LoaderCircle size={12} className="spin" />
-                            ) : (
-                              <Pause size={12} />
-                            )}{" "}
-                            Pause
-                          </button>
+                            <Clock3 size={10} /> {rel}
+                          </div>
                         )}
-                        {s.status === "PAUSED" && (
-                          <button
-                            className="button small primary"
-                            disabled={busyId === s.scheduleId}
-                            onClick={(e) =>
-                              runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
-                            }
-                          >
-                            {busyId === s.scheduleId ? (
-                              <LoaderCircle size={12} className="spin" />
-                            ) : (
-                              <Play size={12} />
-                            )}{" "}
-                            Resume
-                          </button>
+                      </td>
+                      <td>{fmtDate(s.lastRunAt)}</td>
+                      <td>
+                        <span>{s.runCount ?? 0}</span>
+                        {s.failureCount > 0 && (
+                          <span style={{ color: "var(--red-text)", marginLeft: 6, fontSize: "12px" }}>
+                            ({s.failureCount} err)
+                          </span>
                         )}
-                        {["ACTIVE", "PAUSED"].includes(s.status) && (
-                          <button
-                            className="button small danger"
-                            disabled={busyId === s.scheduleId}
-                            title="Cancel schedule"
-                            onClick={(e) =>
-                              runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
-                            }
-                          >
-                            <X size={12} />
-                          </button>
-                        )}
-                        {["COMPLETED", "CANCELLED"].includes(s.status) && (
-                          <button
-                            className="button small danger"
-                            disabled={busyId === s.scheduleId}
-                            onClick={(e) =>
-                              runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
-                            }
-                          >
-                            <Trash2 size={12} /> Delete
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          {s.status === "ACTIVE" && (
+                            <button
+                              className="button small secondary"
+                              disabled={busyId === s.scheduleId}
+                              onClick={(e) =>
+                                runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
+                              }
+                            >
+                              {busyId === s.scheduleId ? (
+                                <LoaderCircle size={12} className="spin" />
+                              ) : (
+                                <Pause size={12} />
+                              )}{" "}
+                              Pause
+                            </button>
+                          )}
+                          {s.status === "PAUSED" && (
+                            <button
+                              className="button small primary"
+                              disabled={busyId === s.scheduleId}
+                              onClick={(e) =>
+                                runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
+                              }
+                            >
+                              {busyId === s.scheduleId ? (
+                                <LoaderCircle size={12} className="spin" />
+                              ) : (
+                                <Play size={12} />
+                              )}{" "}
+                              Resume
+                            </button>
+                          )}
+                          {["ACTIVE", "PAUSED"].includes(s.status) && (
+                            <button
+                              className="button small danger"
+                              disabled={busyId === s.scheduleId}
+                              title="Cancel schedule"
+                              aria-label="Cancel schedule"
+                              onClick={(e) =>
+                                runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
+                              }
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                          {["COMPLETED", "CANCELLED"].includes(s.status) && (
+                            <button
+                              className="button small danger"
+                              disabled={busyId === s.scheduleId}
+                              onClick={(e) =>
+                                runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
+                              }
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -319,7 +377,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
       </section>
 
       <p className="footnote">
-        <Shield size={13} /> Distributed lock + atomic claim protected scheduler.
+        <Shield size={13} /> Protected by Redis distributed locks, MongoDB atomic claims, and deterministic idempotency keys.
       </p>
     </>
   );
