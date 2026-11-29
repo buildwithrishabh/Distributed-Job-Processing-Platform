@@ -192,17 +192,16 @@ export function HomePage({ onNavigateAuth }) {
   const [scenarioKey, setScenarioKey] = useState("email");
   const [activeStep, setActiveStep] = useState(3);
   const [running, setRunning] = useState(false);
-  const [heroGlowing, setHeroGlowing] = useState(false);
-  const heroRef = useRef(null);
+  const [pageGlowing, setPageGlowing] = useState(false);
+  const pageRef = useRef(null);
   const timersRef = useRef([]);
 
-  const handleHeroMouseMove = (e) => {
-    const el = heroRef.current;
+  const handlePageMouseMove = (e) => {
+    const el = pageRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--hx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--hy", `${e.clientY - rect.top}px`);
-    if (!heroGlowing) setHeroGlowing(true);
+    el.style.setProperty("--hx", `${e.clientX}px`);
+    el.style.setProperty("--hy", `${e.clientY}px`);
+    if (!pageGlowing) setPageGlowing(true);
   };
 
   const scenario = SCENARIOS[scenarioKey];
@@ -234,8 +233,17 @@ export function HomePage({ onNavigateAuth }) {
   };
 
   return (
-    <div className="home-page">
-      <div className="home-ambient" aria-hidden="true" />
+    <div
+      ref={pageRef}
+      onMouseMove={handlePageMouseMove}
+      onMouseEnter={() => setPageGlowing(true)}
+      onMouseLeave={() => setPageGlowing(false)}
+      className={`home-page ${pageGlowing ? "is-glowing" : ""}`}
+    >
+      <div className="home-ambient" aria-hidden="true">
+        <div className="home-cursor-glow" />
+        <div className="home-cursor-grid" />
+      </div>
 
       <header className="home-nav-wrap">
         <div className="home-nav">
@@ -273,16 +281,7 @@ export function HomePage({ onNavigateAuth }) {
 
       <main id="top" className="home-main">
         {/* Hero Section */}
-        <section
-          ref={heroRef}
-          onMouseMove={handleHeroMouseMove}
-          onMouseEnter={() => setHeroGlowing(true)}
-          onMouseLeave={() => setHeroGlowing(false)}
-          className={`home-hero ${heroGlowing ? "is-glowing" : ""}`}
-        >
-          <div className="home-hero-glow" aria-hidden="true" />
-          <div className="home-hero-grid-glow" aria-hidden="true" />
-
+        <section className="home-hero">
           <div className="home-pill">
             <span className="live-dot connected" />
             <span>BULLMQ · REDIS · MONGODB · SOCKET.IO</span>
