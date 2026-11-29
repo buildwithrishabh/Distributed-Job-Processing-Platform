@@ -85,13 +85,13 @@ export function ErrorPanel({ message, onRetry }) {
   );
 }
 
-export function StatusDropdown({ value, onChange }) {
+export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const dropdownRef = useRef(null);
   const optionRefs = useRef([]);
   const selectedConfig =
-    STATUS_OPTIONS.find((item) => item.value === value) || STATUS_OPTIONS[0];
+    options.find((item) => item.value === value) || options[0];
 
   useEffect(() => {
     if (!open) return undefined;
@@ -113,7 +113,7 @@ export function StatusDropdown({ value, onChange }) {
   }, [open, activeIndex]);
 
   const openAtSelection = () => {
-    const selectedIndex = STATUS_OPTIONS.findIndex((item) => item.value === value);
+    const selectedIndex = options.findIndex((item) => item.value === value);
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
     setOpen(true);
   };
@@ -145,10 +145,10 @@ export function StatusDropdown({ value, onChange }) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const direction = event.key === "ArrowDown" ? 1 : -1;
-      setActiveIndex((index + direction + STATUS_OPTIONS.length) % STATUS_OPTIONS.length);
+      setActiveIndex((index + direction + options.length) % options.length);
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      setActiveIndex(event.key === "Home" ? 0 : STATUS_OPTIONS.length - 1);
+      setActiveIndex(event.key === "Home" ? 0 : options.length - 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
@@ -171,7 +171,7 @@ export function StatusDropdown({ value, onChange }) {
         >
           <div className="status-trigger-main">
             <span
-              className={`status-indicator-dot dot-${(value || "all").toLowerCase()}`}
+              className={`status-indicator-dot dot-${(selectedConfig.dot || value || "all").toLowerCase()}`}
               aria-hidden="true"
             />
             <span className="status-trigger-text">{selectedConfig.label}</span>
@@ -216,7 +216,7 @@ export function StatusDropdown({ value, onChange }) {
             </div>
 
             <div className="status-options-body">
-              {STATUS_OPTIONS.map((item, index) => {
+              {options.map((item, index) => {
                 const isSelected = value === item.value;
                 const isAll = item.value === "";
                 return (
@@ -234,7 +234,7 @@ export function StatusDropdown({ value, onChange }) {
                     >
                       <div className="status-option-left">
                         <span
-                          className={`status-indicator-dot dot-${(item.value || "all").toLowerCase()}`}
+                          className={`status-indicator-dot dot-${(item.dot || item.value || "all").toLowerCase()}`}
                           aria-hidden="true"
                         />
                         <div className="status-option-text-group">

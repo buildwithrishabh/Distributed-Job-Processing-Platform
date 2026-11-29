@@ -17,16 +17,16 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { errorText, fmtDate, shortId } from "../utils";
-import { ErrorPanel, PageHeading } from "./Common";
+import { ErrorPanel, PageHeading, StatusDropdown } from "./Common";
 import { EmptyState, LoadingRows, Pagination } from "./JobsTable";
 import { Metric } from "./MetricsCards";
 
-const SCHEDULE_STATUSES = [
-  { value: "", label: "All statuses" },
-  { value: "ACTIVE", label: "ACTIVE" },
-  { value: "PAUSED", label: "PAUSED" },
-  { value: "COMPLETED", label: "COMPLETED" },
-  { value: "CANCELLED", label: "CANCELLED" },
+const SCHEDULE_STATUS_OPTIONS = [
+  { value: "", label: "All statuses", desc: "Show all one-time & recurring schedules", dot: "all" },
+  { value: "ACTIVE", label: "ACTIVE", desc: "Waiting for nextRunAt to become due", dot: "completed" },
+  { value: "PAUSED", label: "PAUSED", desc: "Temporarily suspended by user", dot: "retrying" },
+  { value: "COMPLETED", label: "COMPLETED", desc: "One-time schedule finished triggering", dot: "completed" },
+  { value: "CANCELLED", label: "CANCELLED", desc: "Permanently cancelled schedule", dot: "cancelled" },
 ];
 
 const statusKind = (status) => {
@@ -168,22 +168,14 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             )}
           </div>
 
-          <label className="filter-label">
-            <span>Status</span>
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              {SCHEDULE_STATUSES.map((opt) => (
-                <option key={opt.value || "all"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <StatusDropdown
+            value={status}
+            options={SCHEDULE_STATUS_OPTIONS}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
 
           <div className="toolbar-right">
             <span>

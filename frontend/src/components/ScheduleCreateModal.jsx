@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarClock, LoaderCircle, Plus, Settings2, Sparkles, X } from "lucide-react";
+import { LoaderCircle, Plus, Settings2, Shield, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
 import { Field, InlineError } from "./Common";
@@ -27,8 +27,8 @@ const describeCron = (expr = "") => {
     "* * * * *": "Runs every minute",
     "*/5 * * * *": "Runs every 5 minutes",
     "0 * * * *": "Runs at minute 0 of every hour",
-    "0 9 * * *": "Runs daily at 09:00 in the selected timezone",
-    "0 9 * * 1": "Runs every Monday at 09:00 in the selected timezone",
+    "0 9 * * *": "Runs daily at 09:00 in selected timezone",
+    "0 9 * * 1": "Runs every Monday at 09:00 in selected timezone",
   };
   return map[expr.trim()] || "Format: minute · hour · day · month · weekday";
 };
@@ -46,20 +46,32 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
   const [to, setTo] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [html, setHtml] = useState("");
+  const [text, setText] = useState("");
   const [priority, setPriority] = useState(0);
   const [maxAttempts, setMaxAttempts] = useState(3);
 
   const applyEmailPreset = (kind) => {
     if (kind === "digest") {
       setName("Daily Platform Digest");
+      setScheduleType("RECURRING");
+      setCronExpression("0 9 * * *");
       setTo("user@example.com");
       setSubject("Daily Job Throughput Digest");
       setBody("Here is your scheduled daily platform summary.");
+      setHtml("<p>Here is your scheduled <strong>daily platform summary</strong>.</p>");
+      setText("Here is your scheduled daily platform summary.");
+      setPriority(1);
     } else if (kind === "reminder") {
       setName("Weekly Cleanup Reminder");
+      setScheduleType("RECURRING");
+      setCronExpression("0 9 * * 1");
       setTo("ops@example.com");
       setSubject("Weekly DLQ & Queue Audit");
       setBody("Reminder: review failed or dead jobs in your workspace.");
+      setHtml("<p>Reminder: review <strong>failed or dead jobs</strong> in your workspace.</p>");
+      setText("Reminder: review failed or dead jobs in your workspace.");
+      setPriority(2);
     }
   };
 
@@ -73,6 +85,8 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
         to,
         subject,
         ...(body ? { body } : {}),
+        ...(html ? { html } : {}),
+        ...(text ? { text } : {}),
       };
 
       const bodyData = {
@@ -112,13 +126,17 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
         <div className="modal-header">
           <div className="modal-title-wrap">
             <div className="eyebrow modal-eyebrow">
-              <span className="terminal-dot" /> NEW JOB SCHEDULE
+              <span className="terminal-dot" /> SCHEDULE NEW JOB
             </div>
-            <h2 id="modal-schedule-title">Create Schedule</h2>
+            <h2 id="modal-schedule-title">Create Email Schedule</h2>
           </div>
           <div className="modal-header-actions">
             <kbd className="shortcut-badge">ESC</kbd>
-            <button className="icon-button bordered" onClick={onClose} title="Close modal (Esc)">
+            <button
+              className="icon-button bordered"
+              onClick={onClose}
+              title="Close modal (Esc)"
+            >
               <X size={16} />
             </button>
           </div>
@@ -126,11 +144,11 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
 
         <div className="modal-body">
           <div className="info-callout">
-            <span>⏱</span>
+            <span>@</span>
             <div>
               <strong>Distributed Scheduler · BullMQ</strong>
               <p>
-                Persisted in MongoDB with UTC-normalized timestamps and automatic worker dispatch.
+                Persisted in MongoDB with UTC-normalized triggers, Redis locks, and automatic retry backoff.
               </p>
             </div>
           </div>
@@ -159,6 +177,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             <div className="form-row-2">
               <Field label="Schedule name">
                 <input
+                  name="name"
                   required
                   placeholder="e.g., Daily Digest"
                   value={name}
@@ -166,28 +185,21 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 />
               </Field>
               <Field label="Schedule type">
-                <div style={{ display: "flex", gap: 6 }}>
-                  <button
-                    type="button"
-                    className={`button small full ${scheduleType === "RECURRING" ? "primary" : "secondary"}`}
-                    onClick={() => setScheduleType("RECURRING")}
-                  >
-                    Recurring (Cron)
-                  </button>
-                  <button
-                    type="button"
-                    className={`button small full ${scheduleType === "ONCE" ? "primary" : "secondary"}`}
-                    onClick={() => setScheduleType("ONCE")}
-                  >
-                    One-time
-                  </button>
-                </div>
+                <select
+                  name="scheduleType"
+                  value={scheduleType}
+                  onChange={(e) => setScheduleType(e.target.value)}
+                >
+                  <option value="RECURRING">Recurring (Cron)</option>
+                  <option value="ONCE">One-time (Run once)</option>
+                </select>
               </Field>
             </div>
 
             {scheduleType === "ONCE" ? (
               <Field label="Run at (local time)">
                 <input
+                  name="runAt"
                   type="datetime-local"
                   required
                   value={runAtLocal}
@@ -212,6 +224,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 <div className="form-row-2">
                   <Field label="Cron expression">
                     <input
+                      name="cronExpression"
                       required
                       className="mono"
                       placeholder="*/5 * * * *"
@@ -223,7 +236,11 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     </small>
                   </Field>
                   <Field label="Timezone">
-                    <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+                    <select
+                      name="timezone"
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                    >
                       {TIMEZONES.map((tz) => (
                         <option key={tz} value={tz}>
                           {tz}
@@ -238,6 +255,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             <div className="form-row-2">
               <Field label="Recipient email">
                 <input
+                  name="to"
                   type="email"
                   required
                   placeholder="name@example.com"
@@ -245,24 +263,47 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                   onChange={(e) => setTo(e.target.value)}
                 />
               </Field>
-              <Field label="Email subject">
+              <Field label="Subject">
                 <input
+                  name="subject"
                   required
-                  placeholder="Scheduled report"
+                  placeholder="Your email subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                 />
               </Field>
             </div>
 
-            <Field label="Email body (optional)">
+            <Field label="Body (Plain Text)">
               <textarea
-                rows={2}
-                placeholder="Plain text message..."
+                name="body"
+                rows={3}
+                placeholder="A plain text message..."
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />
             </Field>
+
+            <div className="form-row-2">
+              <Field label="HTML content (optional)">
+                <textarea
+                  name="html"
+                  rows={2}
+                  placeholder="<p>Optional HTML content</p>"
+                  value={html}
+                  onChange={(e) => setHtml(e.target.value)}
+                />
+              </Field>
+              <Field label="Text fallback (optional)">
+                <textarea
+                  name="text"
+                  rows={2}
+                  placeholder="Optional plain text version"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+              </Field>
+            </div>
 
             <details className="advanced">
               <summary>
@@ -272,6 +313,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 <div className="form-row-2">
                   <Field label="Misfire policy">
                     <select
+                      name="misfirePolicy"
                       value={misfirePolicy}
                       onChange={(e) => setMisfirePolicy(e.target.value)}
                     >
@@ -279,8 +321,9 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                       <option value="RUN_ONCE">RUN_ONCE (Catch up once)</option>
                     </select>
                   </Field>
-                  <Field label="Priority">
+                  <Field label="Priority (higher = sooner)">
                     <input
+                      name="priority"
                       type="number"
                       min="0"
                       value={priority}
@@ -290,8 +333,10 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 </div>
                 <Field label="Max attempts">
                   <input
+                    name="maxAttempts"
                     type="number"
                     min="1"
+                    step="1"
                     value={maxAttempts}
                     onChange={(e) => setMaxAttempts(e.target.value)}
                   />
@@ -305,8 +350,8 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
 
         <div className="modal-footer">
           <div className="modal-footer-hint">
-            <CalendarClock size={13} />
-            <span>Dispatches into BullMQ job-queue</span>
+            <Shield size={13} />
+            <span>Redis BullMQ Scheduler</span>
           </div>
           <div className="modal-footer-actions">
             <button type="button" className="button secondary" onClick={onClose}>
