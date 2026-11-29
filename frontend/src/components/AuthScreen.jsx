@@ -1,13 +1,18 @@
-import { useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
 import { Field, InlineError } from "./Common";
 
-export function AuthScreen({ onLogin, notify }) {
-  const [mode, setMode] = useState("login");
+export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
+  const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError("");
+  }, [initialMode]);
 
   async function submit(event) {
     event.preventDefault();
@@ -42,6 +47,11 @@ export function AuthScreen({ onLogin, notify }) {
           queue<span className="brand-dot">.</span>
         </span>
       </div>
+      {onBack && (
+        <button type="button" className="button auth-back-btn" onClick={onBack}>
+          <ArrowLeft size={14} /> Back to home
+        </button>
+      )}
       <div className="auth-card">
         <div className="auth-eyebrow">DISTRIBUTED JOB PLATFORM</div>
         <h1>{mode === "login" ? "Welcome back" : "Create account"}</h1>

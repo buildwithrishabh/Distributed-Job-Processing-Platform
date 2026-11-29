@@ -15,6 +15,7 @@ import {
 import { api } from "./api";
 import { nav, shortId } from "./utils";
 import { MobileDesktopOnlyNotice } from "./components/Common";
+import { HomePage } from "./components/HomePage";
 import { AuthScreen } from "./components/AuthScreen";
 import { HelpSupportPage } from "./components/HelpSupportPage";
 import { OverviewView } from "./components/OverviewView";
@@ -331,6 +332,7 @@ function DashboardShell({ user, onSignOut }) {
 function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [authView, setAuthView] = useState("home");
   const [isMobileScreen, setIsMobileScreen] = useState(
     typeof window !== "undefined" ? window.innerWidth < 860 : false
   );
@@ -362,11 +364,8 @@ function App() {
   const signOut = async () => {
     await api.logout().catch(() => {});
     setUser(null);
+    setAuthView("home");
   };
-
-  if (isMobileScreen) {
-    return <MobileDesktopOnlyNotice />;
-  }
 
   if (authChecking) {
     return (
@@ -378,7 +377,21 @@ function App() {
   }
 
   if (!user) {
-    return <AuthScreen onLogin={setUser} notify={() => {}} />;
+    if (authView === "home") {
+      return <HomePage onNavigateAuth={(mode) => setAuthView(mode)} />;
+    }
+    return (
+      <AuthScreen
+        initialMode={authView}
+        onBack={() => setAuthView("home")}
+        onLogin={setUser}
+        notify={() => {}}
+      />
+    );
+  }
+
+  if (isMobileScreen) {
+    return <MobileDesktopOnlyNotice />;
   }
 
   return (
