@@ -282,11 +282,6 @@ export function HomePage({ onNavigateAuth }) {
       <main id="top" className="home-main">
         {/* Hero Section */}
         <section className="home-hero">
-          <div className="home-pill">
-            <span className="live-dot connected" />
-            <span>BULLMQ · REDIS · MONGODB · SOCKET.IO</span>
-          </div>
-
           <h1 className="home-hero-title">
             Distributed jobs,{" "}
             <span className="home-hero-highlight">executed at scale.</span>
