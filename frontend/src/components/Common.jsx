@@ -257,3 +257,72 @@ export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS }) {
     </div>
   );
 }
+
+export function FormSelect({ value, onChange, options = [], ariaLabel = "Select option" }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const selected = options.find((o) => o.value === value) || options[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (e) => {
+      if (!wrapRef.current?.contains(e.target)) setOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="form-select-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`form-select-trigger ${open ? "is-open" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {selected?.label ?? value}
+        </span>
+        <ChevronDown size={14} className="status-chevron" />
+      </button>
+
+      {open && (
+        <div className="status-options form-select-options" role="listbox">
+          <div className="status-options-body">
+            {options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`status-option ${isSelected ? "selected" : ""}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <div className="status-option-text-group">
+                    <span className="status-option-title">{opt.label}</span>
+                    {opt.desc && <span className="status-option-subtitle">{opt.desc}</span>}
+                  </div>
+                  {isSelected && <Check size={14} className="status-option-check" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

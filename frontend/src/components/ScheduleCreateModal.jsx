@@ -2,16 +2,30 @@ import { useState } from "react";
 import { LoaderCircle, Plus, Settings2, Shield, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
-import { Field, InlineError } from "./Common";
+import { Field, FormSelect, InlineError } from "./Common";
 
-const TIMEZONES = [
-  "UTC",
-  "Asia/Kolkata",
-  "America/New_York",
-  "America/Los_Angeles",
-  "Europe/London",
-  "Asia/Tokyo",
-  "Asia/Singapore",
+const SCHEDULE_TYPE_OPTIONS = [
+  { value: "RECURRING", label: "Recurring (Cron)", desc: "Runs automatically on a cron schedule" },
+  { value: "ONCE", label: "One-time (Run once)", desc: "Runs once at a specific date & time" },
+];
+
+const TIMEZONE_OPTIONS = [
+  { value: "UTC", label: "UTC", desc: "Coordinated Universal Time" },
+  { value: "Asia/Kolkata", label: "Asia/Kolkata", desc: "India Standard Time (UTC+5:30)" },
+  { value: "America/New_York", label: "America/New_York", desc: "US Eastern Time" },
+  { value: "America/Chicago", label: "America/Chicago", desc: "US Central Time" },
+  { value: "America/Los_Angeles", label: "America/Los_Angeles", desc: "US Pacific Time" },
+  { value: "Europe/London", label: "Europe/London", desc: "UK (GMT / BST)" },
+  { value: "Europe/Berlin", label: "Europe/Berlin", desc: "Central European Time" },
+  { value: "Asia/Dubai", label: "Asia/Dubai", desc: "Gulf Standard Time (UTC+4)" },
+  { value: "Asia/Singapore", label: "Asia/Singapore", desc: "Singapore Time (UTC+8)" },
+  { value: "Asia/Tokyo", label: "Asia/Tokyo", desc: "Japan Standard Time (UTC+9)" },
+  { value: "Australia/Sydney", label: "Australia/Sydney", desc: "Australian Eastern Time" },
+];
+
+const MISFIRE_OPTIONS = [
+  { value: "SKIP", label: "SKIP (Ignore missed)", desc: "Skip missed runs after downtime" },
+  { value: "RUN_ONCE", label: "RUN_ONCE (Catch up once)", desc: "Trigger once immediately if missed" },
 ];
 
 const CRON_PRESETS = [
@@ -185,14 +199,12 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 />
               </Field>
               <Field label="Schedule type">
-                <select
-                  name="scheduleType"
+                <FormSelect
                   value={scheduleType}
-                  onChange={(e) => setScheduleType(e.target.value)}
-                >
-                  <option value="RECURRING">Recurring (Cron)</option>
-                  <option value="ONCE">One-time (Run once)</option>
-                </select>
+                  onChange={setScheduleType}
+                  options={SCHEDULE_TYPE_OPTIONS}
+                  ariaLabel="Schedule type"
+                />
               </Field>
             </div>
 
@@ -236,17 +248,12 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     </small>
                   </Field>
                   <Field label="Timezone">
-                    <select
-                      name="timezone"
+                    <FormSelect
                       value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                    >
-                      {TIMEZONES.map((tz) => (
-                        <option key={tz} value={tz}>
-                          {tz}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setTimezone}
+                      options={TIMEZONE_OPTIONS}
+                      ariaLabel="Timezone"
+                    />
                   </Field>
                 </div>
               </>
@@ -312,14 +319,12 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
               <div className="advanced-fields">
                 <div className="form-row-2">
                   <Field label="Misfire policy">
-                    <select
-                      name="misfirePolicy"
+                    <FormSelect
                       value={misfirePolicy}
-                      onChange={(e) => setMisfirePolicy(e.target.value)}
-                    >
-                      <option value="SKIP">SKIP (Ignore missed)</option>
-                      <option value="RUN_ONCE">RUN_ONCE (Catch up once)</option>
-                    </select>
+                      onChange={setMisfirePolicy}
+                      options={MISFIRE_OPTIONS}
+                      ariaLabel="Misfire policy"
+                    />
                   </Field>
                   <Field label="Priority (higher = sooner)">
                     <input
