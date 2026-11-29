@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
 import { Field, InlineError } from "./Common";
@@ -9,6 +9,7 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [pageGlowing, setPageGlowing] = useState(false);
   const pageRef = useRef(null);
   const cardRef = useRef(null);
@@ -162,14 +163,25 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
               />
             </Field>
             <Field label="Password">
-              <input
-                name="password"
-                type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                minLength={6}
-                placeholder="••••••••"
-                required
-              />
+              <div className="password-input-wrap">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  minLength={6}
+                  placeholder="••••••••"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </Field>
             {error && <InlineError>{error}</InlineError>}
             <button className="button primary full" disabled={busy}>
