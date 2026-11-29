@@ -89,6 +89,7 @@ function DashboardShell({ user, onSignOut }) {
 
   return (
     <div className="app-shell">
+      <div className="home-ambient" aria-hidden="true" />
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand">
           <div className="brand-mark">Q</div>

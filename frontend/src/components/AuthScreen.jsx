@@ -8,12 +8,15 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [pageGlowing, setPageGlowing] = useState(false);
   const pageRef = useRef(null);
+  const cardRef = useRef(null);
 
   useEffect(() => {
     setMode(initialMode);
     setError("");
+    setNotice("");
   }, [initialMode]);
 
   const handleMouseMove = (e) => {
@@ -24,10 +27,19 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
     if (!pageGlowing) setPageGlowing(true);
   };
 
+  const handleCardMouseMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
+
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     const form = new FormData(event.currentTarget);
     try {
       if (mode === "register") {
@@ -36,7 +48,9 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
           form.get("email"),
           form.get("password")
         );
-        notify("Account created. Sign in to continue.");
+        const msg = "Account created. Sign in to continue.";
+        setNotice(msg);
+        notify?.(msg);
         setMode("login");
       } else {
         const data = await api.login(form.get("email"), form.get("password"));
@@ -82,17 +96,51 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
       </header>
 
       <main className="auth-main">
-        <div className="auth-card">
+        <div
+          ref={cardRef}
+          onMouseMove={handleCardMouseMove}
+          className="auth-card home-spotlight-card"
+        >
           <div className="auth-eyebrow">
             <span className="live-dot connected" />
             <span>DISTRIBUTED JOB PLATFORM</span>
           </div>
+
+          <div className="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "login"}
+              className={`auth-mode-tab ${mode === "login" ? "active" : ""}`}
+              onClick={() => {
+                setMode("login");
+                setError("");
+              }}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "register"}
+              className={`auth-mode-tab ${mode === "register" ? "active" : ""}`}
+              onClick={() => {
+                setMode("register");
+                setError("");
+                setNotice("");
+              }}
+            >
+              Create account
+            </button>
+          </div>
+
           <h1>{mode === "login" ? "Welcome back" : "Create account"}</h1>
           <p>
             {mode === "login"
               ? "Sign in to manage and monitor background jobs."
               : "Set up your workspace to process jobs at scale."}
           </p>
+          {notice && <div className="auth-notice">{notice}</div>}
           <form onSubmit={submit} className="form-stack">
             {mode === "register" && (
               <Field label="Full name">
