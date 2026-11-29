@@ -192,7 +192,18 @@ export function HomePage({ onNavigateAuth }) {
   const [scenarioKey, setScenarioKey] = useState("email");
   const [activeStep, setActiveStep] = useState(3);
   const [running, setRunning] = useState(false);
+  const [heroGlowing, setHeroGlowing] = useState(false);
+  const heroRef = useRef(null);
   const timersRef = useRef([]);
+
+  const handleHeroMouseMove = (e) => {
+    const el = heroRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--hx", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--hy", `${e.clientY - rect.top}px`);
+    if (!heroGlowing) setHeroGlowing(true);
+  };
 
   const scenario = SCENARIOS[scenarioKey];
 
@@ -262,7 +273,16 @@ export function HomePage({ onNavigateAuth }) {
 
       <main id="top" className="home-main">
         {/* Hero Section */}
-        <section className="home-hero">
+        <section
+          ref={heroRef}
+          onMouseMove={handleHeroMouseMove}
+          onMouseEnter={() => setHeroGlowing(true)}
+          onMouseLeave={() => setHeroGlowing(false)}
+          className={`home-hero ${heroGlowing ? "is-glowing" : ""}`}
+        >
+          <div className="home-hero-glow" aria-hidden="true" />
+          <div className="home-hero-grid-glow" aria-hidden="true" />
+
           <div className="home-pill">
             <span className="live-dot connected" />
             <span>BULLMQ · REDIS · MONGODB · SOCKET.IO</span>
@@ -295,22 +315,22 @@ export function HomePage({ onNavigateAuth }) {
           </div>
 
           <div className="home-stats-strip">
-            <div className="home-stat-item">
+            <SpotlightCard className="home-stat-item">
               <strong>&lt; 5ms</strong>
               <span>API enqueue latency</span>
-            </div>
-            <div className="home-stat-item">
+            </SpotlightCard>
+            <SpotlightCard className="home-stat-item">
               <strong>3x Backoff</strong>
               <span>Automatic retry &amp; DLQ</span>
-            </div>
-            <div className="home-stat-item">
+            </SpotlightCard>
+            <SpotlightCard className="home-stat-item">
               <strong>100% Atomic</strong>
               <span>Redis locks &amp; idempotency</span>
-            </div>
-            <div className="home-stat-item">
+            </SpotlightCard>
+            <SpotlightCard className="home-stat-item">
               <strong>161 Tests</strong>
               <span>Vitest unit &amp; integration</span>
-            </div>
+            </SpotlightCard>
           </div>
         </section>
 

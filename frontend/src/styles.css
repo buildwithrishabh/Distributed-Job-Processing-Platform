@@ -4217,12 +4217,60 @@ body, .auth-page { background-image: none; }
 
 /* Hero */
 .home-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 22px;
-  padding-top: 12px;
+  padding: 28px 24px 12px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.home-hero > *:not(.home-hero-glow):not(.home-hero-grid-glow) {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero-glow,
+.home-hero-grid-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.home-hero.is-glowing .home-hero-glow,
+.home-hero.is-glowing .home-hero-grid-glow {
+  opacity: 1;
+}
+
+.home-hero-glow {
+  background: radial-gradient(
+    560px circle at var(--hx, 50%) var(--hy, 35%),
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(16, 185, 129, 0.06) 28%,
+    rgba(255, 255, 255, 0.025) 52%,
+    transparent 72%
+  );
+  filter: blur(8px);
+}
+
+.home-hero-grid-glow {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.34) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(
+    300px circle at var(--hx, 50%) var(--hy, 35%),
+    rgba(0, 0, 0, 1) 0%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    300px circle at var(--hx, 50%) var(--hy, 35%),
+    rgba(0, 0, 0, 1) 0%,
+    transparent 75%
+  );
 }
 
 .home-pill {
