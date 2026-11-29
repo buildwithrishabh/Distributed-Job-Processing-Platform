@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
+import { useSocket } from "../context/SocketContext";
 import { errorText, fmtDate, shortId } from "../utils";
 import { ErrorPanel, Field, InlineError } from "./Common";
 import { DetailField } from "./JobDetailModal";
@@ -78,6 +79,23 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
   useEffect(() => {
     load();
   }, [load]);
+
+  const { socket } = useSocket();
+
+  useEffect(() => {
+    if (!socket) return;
+    const onUpdate = (payload) => {
+      if (!payload?.scheduleId || payload.scheduleId === id) {
+        load();
+      }
+    };
+    socket.on("schedule:updated", onUpdate);
+    socket.on("job:updated", onUpdate);
+    return () => {
+      socket.off("schedule:updated", onUpdate);
+      socket.off("job:updated", onUpdate);
+    };
+  }, [socket, id, load]);
 
   const handleAction = async (actionFn, msg, closeAfter = false) => {
     setBusy(true);

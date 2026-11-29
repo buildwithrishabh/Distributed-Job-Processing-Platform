@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
+import { useSocket } from "../context/SocketContext";
 import { errorText, fmtDate, shortId } from "../utils";
 import { ErrorPanel, PageHeading, StatusDropdown } from "./Common";
 import { EmptyState, LoadingRows, Pagination } from "./JobsTable";
@@ -36,9 +37,9 @@ const statusKind = (status) => {
   return "pending";
 };
 
-const formatRelative = (dateValue) => {
+const formatRelative = (dateValue, now = Date.now()) => {
   if (!dateValue) return "";
-  const diffMs = new Date(dateValue).getTime() - Date.now();
+  const diffMs = new Date(dateValue).getTime() - now;
   if (Number.isNaN(diffMs)) return "";
   if (diffMs <= 0) return "due now";
   const mins = Math.floor(diffMs / 60000);
@@ -58,19 +59,50 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [now, setNow] = useState(() => Date.now());
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError("");
-    api
-      .schedules(page, 10, status)
-      .then(setData)
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoading(false));
-  }, [page, status]);
+  const { socket } = useSocket();
+
+  const load = useCallback(
+    (silent = false) => {
+      const isSilent = silent === true;
+      if (!isSilent) setLoading(true);
+      setError("");
+      api
+        .schedules(page, 10, status)
+        .then(setData)
+        .catch((e) => {
+          if (!isSilent) setError(errorText(e));
+        })
+        .finally(() => {
+          if (!isSilent) setLoading(false);
+        });
+    },
+    [page, status]
+  );
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // 1s live countdown ticker for relative Next Run labels
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Real-time WebSocket update when scheduler triggers, skips, or fails a schedule
+  useEffect(() => {
+    if (!socket) return;
+    const onScheduleUpdated = () => load(true);
+    socket.on("schedule:updated", onScheduleUpdated);
+    return () => socket.off("schedule:updated", onScheduleUpdated);
+  }, [socket, load]);
+
+  // Silent fallback sync every 10s
+  useEffect(() => {
+    const interval = setInterval(() => load(true), 10000);
+    return () => clearInterval(interval);
   }, [load]);
 
   const runAction = async (event, scheduleId, actionFn, successMsg) => {
@@ -79,7 +111,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
     try {
       await actionFn(scheduleId);
       notify(successMsg);
-      load();
+      load(true);
     } catch (e) {
       notify(errorText(e), "error");
     } finally {
@@ -199,7 +231,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             )}
             <button
               className="icon-button bordered"
-              onClick={load}
+              onClick={() => load(false)}
               title="Refresh"
               aria-label="Refresh schedules"
             >
@@ -209,7 +241,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
         </div>
 
         {error ? (
-          <ErrorPanel message={error} onRetry={load} />
+          <ErrorPanel message={error} onRetry={() => load(false)} />
         ) : loading ? (
           <LoadingRows />
         ) : filtered.length === 0 ? (
@@ -238,7 +270,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
               </thead>
               <tbody>
                 {filtered.map((s) => {
-                  const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt) : "";
+                  const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt, now) : "";
                   return (
                     <tr
                       key={s.scheduleId}

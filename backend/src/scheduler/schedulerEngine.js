@@ -1,5 +1,6 @@
 const ScheduleExecution = require("../models/scheduleExecution");
 const Schedule = require("../models/schedule");
+const { getIO } = require("../socket");
 const { createJobService } = require("../services/jobService");
 const {
   SCHEDULE_STATUS,
@@ -18,6 +19,15 @@ const {
 const POLL_INTERVAL_MS = 5000; // Poll in every 5 seconds
 const MISFIRE_THRESHOLD_MS = 60 * 1000; // 1 minutee se zyada late = misfire
 const LOCK_TTL_SECONDS = 15;
+
+// Safely emit websockets event to user's private room
+function emitScheduleUpdated(userId, payload) {
+  if (!userId) return;
+  try {
+    const io = getIO();
+    io.to(`user:${userId}`).emit(`schedule:updated`, payload);
+  } catch {}
+}
 
 async function triggerSingleSchedule(schedule, now) {
   const lockKey = `scheduler:schedule:${schedule.scheduleId}`;
@@ -81,6 +91,15 @@ async function triggerSingleSchedule(schedule, now) {
         "[Scheduler] Missed schedule skipped",
       );
       schedulerTriggersTotal.inc({ status: "skipped" });
+
+      // Notify UI so nextRunAt & lastRunAt update immediately
+      emitScheduleUpdated(schedule.userId, {
+        scheduleId: schedule.scheduleId,
+        status: claimed.status,
+        nextRunAt: claimed.nextRunAt,
+        lastRunAt: claimed.lastRunAt,
+      });
+
       return;
     }
 
@@ -117,6 +136,17 @@ async function triggerSingleSchedule(schedule, now) {
     schedulerTriggerLag.observe(
       Math.max(0, (now.getTime() - scheduledFor.getTime()) / 1000),
     );
+
+    // Notify UI with updated nextRunAt, runCount, and lastJobId
+    emitScheduleUpdated(schedule.userId, {
+      scheduleId: schedule.scheduleId,
+      status: claimed.status,
+      nextRunAt: claimed.nextRunAt,
+      lastRunAt: claimed.lastRunAt,
+      lastJobId: job.jobId,
+      runCount: claimed.runCount,
+    });
+    
   } catch (err) {
     schedulerTriggersTotal.inc({ status: "failed" });
     logger.error(
