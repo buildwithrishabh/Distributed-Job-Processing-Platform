@@ -9,10 +9,10 @@
 [![Grafana](https://img.shields.io/badge/Grafana-v10-F46800?style=flat&logo=grafana&logoColor=white)](https://grafana.com/)
 [![Pino](https://img.shields.io/badge/Pino-Structured%20Logging-68A063?style=flat&logo=pino&logoColor=white)](https://getpino.io/)
 [![Tests](https://img.shields.io/badge/Tests-161%2F161%20Passed-brightgreen?style=flat&logo=vitest&logoColor=white)](https://vitest.dev/)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-Latest-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?style=flat&logo=docker&logoColor=white)](https://docker.com/)
 
-An enterprise-grade, high-throughput distributed background job processing platform. Built with **Node.js (Express 5)**, **Redis (BullMQ)**, **MongoDB**, and a modern **React SPA dashboard**, fully instrumented with **Prometheus**, **Grafana**, **Pino structured logging**, a **distributed Cron Job Scheduler**, and a **161-test Vitest test suite**.
+A high-throughput distributed background job processing platform. Built with **Node.js (Express 5)**, **Redis (BullMQ)**, **MongoDB**, and a **React SPA dashboard**, instrumented with **Prometheus**, **Grafana**, **Pino structured logging**, a **distributed Cron Job Scheduler**, and a **161-test Vitest test suite**.
 
 Designed to decouple heavy, asynchronous workloads (e.g., transactional emails, batch processing, notifications) from web servers, preventing HTTP request blocking while ensuring at-least-once delivery, fault tolerance, and horizontal scalability.
 
@@ -127,13 +127,13 @@ stateDiagram-v2
 ```
 
 1. **Submission & Backpressure**: The user submits a job via `POST /api/jobs`. The API validates request schemas via **Zod**, applies Redis sliding-window rate limits, and rejects submissions with `503` if Redis queue depth exceeds capacity.
-2. **Durable Ingestion**: The job record is saved to MongoDB as `PENDING`, then pushed to Redis BullMQ priority queue.
-3. **Worker Pickup & Distributed Locking**: An autonomous worker process claims the job and acquires an atomic Redis lock (`lock:job:<id>`) to guarantee no duplicate execution across replicas.
-4. **Execution & Heartbeat**: The worker sets MongoDB state to `PROCESSING`, runs the registered processor (e.g., Brevo email), and streams progress. Meanwhile, workers broadcast a Redis heartbeat every 10s.
+2. **Durable Ingestion**: The job record is saved to MongoDB as `PENDING`, then pushed to the Redis BullMQ priority queue.
+3. **Worker Pickup & Distributed Locking**: An autonomous worker process claims the job and acquires an atomic Redis lock (`worker:job:<jobId>`, 20s TTL) to prevent concurrent duplicate execution across replicas.
+4. **Execution & Heartbeat**: The worker atomically transitions MongoDB state from `PENDING`/`RETRYING` to `PROCESSING`, runs the registered processor (e.g., Brevo email) under a 15s `AbortSignal` timeout, and streams progress via Socket.IO while broadcasting periodic Redis heartbeats.
 5. **Fault Recovery**:
-   - **Transient failures** (e.g., SMTP timeout) automatically trigger **exponential backoff retries** (2s, 4s, 8s...).
-   - **Exhausted retries** or unrecoverable inputs move the job to the **Dead Letter Queue (`DEAD`)**.
-   - An **Orphan Job Sweeper** runs periodically in the background to detect and re-enqueue jobs that were saved to MongoDB but lost in Redis.
+   - **Transient failures** (e.g., SMTP timeout) automatically trigger **exponential backoff retries** (2s base delay, default 3 attempts).
+   - **Exhausted retries** or `UnrecoverableError` inputs move the job to the **Dead Letter Queue (`DEAD`)**.
+   - An **Orphan Job Sweeper** runs every 2 minutes in the background to detect `PENDING` jobs older than 5 minutes that are missing from BullMQ and re-enqueue them.
 
 ---
 
@@ -150,7 +150,7 @@ stateDiagram-v2
 - **Auto-Provisioned Grafana**: Launches ready out-of-the-box on port `3001` with pre-configured datasource and high-impact dashboards (no manual import required).
 
 ### 3. High-Performance Structured Logging (Pino)
-- **Zero Event-Loop Lag**: Replaced bulky synchronous loggers with asynchronous, non-blocking Pino.
+- **Asynchronous Non-Blocking Logging**: Uses Pino for structured, low-overhead logging instead of synchronous console loggers.
 - **Environment Formatting**: Human-friendly colorized logs in development via `pino-pretty`; raw structured JSON in production for log aggregators (Datadog, Loki, CloudWatch).
 - **Security & PII Redaction**: Automatic zero-overhead removal of authorization headers, cookies, passwords, and API keys.
 - **Request Tracing**: `x-request-id` propagation for end-to-end trace correlation and child loggers attached to each background task.
@@ -162,7 +162,7 @@ stateDiagram-v2
 
 ### 5. Distributed Job Scheduler (One-Time & Recurring Cron)
 - **One-Time & Cron Schedules**: Supports `ONCE` (`runAt`) and `RECURRING` (`cronExpression` via `croner`) with full IANA timezone & DST support (`UTC`, `Asia/Kolkata`, `America/New_York`, etc.).
-- **Duplicate-Trigger Protection**: Combines a per-schedule Redis distributed lock (`acquireLock`), MongoDB atomic `findOneAndUpdate` claim-first semantics, and deterministic `idempotencyKey` (`sched:<scheduleId>:<scheduledFor>`).
+- **Duplicate-Trigger Protection**: Polls every 5 seconds with a 60-second misfire threshold, combining a per-schedule Redis distributed lock (`scheduler:schedule:<scheduleId>`, 15s TTL), MongoDB atomic `findOneAndUpdate` claim-first semantics, and deterministic `idempotencyKey` (`sched:<scheduleId>:<scheduledFor.toISOString()>`).
 - **Lifecycle & Auditability**: Full CRUD, `pause` / `resume` / `cancel` / `delete`, configurable misfire policies (`SKIP` vs `RUN_ONCE`), and a dedicated `ScheduleExecution` history collection linked to generated `jobId`s.
 
 ### 6. Idempotency & Duplicate Prevention
@@ -179,7 +179,7 @@ stateDiagram-v2
 
 | Domain | Technology | Purpose |
 | --- | --- | --- |
-| **Frontend** | React 18, Vite 5, Lucide Icons | Responsive operational dashboard with real-time cluster metrics |
+| **Frontend** | React, Vite, Lucide Icons | Responsive operational dashboard with real-time cluster metrics |
 | **Backend API** | Node.js 20, Express 5 | High-speed RESTful API, authentication, queue routing |
 | **Workers** | BullMQ 6, Node.js | Distributed queue processing, exponential backoff, retry scheduling |
 | **Message Broker** | Redis (Upstash TLS / ioredis) | In-memory atomic priority queue, locks, worker heartbeats, rate limiting |
@@ -187,7 +187,7 @@ stateDiagram-v2
 | **Metrics & Telemetry** | Prometheus, `prom-client` | Time-series metrics collection, queue depth, HTTP latencies, system stats |
 | **Visualization** | Grafana 10 | Auto-provisioned dashboards for real-time cluster health and queues |
 | **Structured Logging** | Pino, Pino-HTTP | High-throughput structured JSON logging, PII redaction, request tracing |
-| **Automated Testing** | Vitest, Supertest | Fast unit and integration test suites (137 passing tests) |
+| **Automated Testing** | Vitest, Supertest | Fast unit and integration test suites (161 passing tests across 27 files) |
 | **Security & Auth** | JWT, bcryptjs, Helmet, CORS | Secure password hashing, HTTP-only cookie tokens, security headers |
 | **Email Provider** | Brevo REST API | Transactional email delivery with automatic simulation fallback |
 | **Containerization** | Docker, Docker Compose | Multi-container development and production orchestration |
@@ -369,7 +369,7 @@ Open your browser at `http://localhost:5173` to register an account and test job
 
 ## 🐳 Docker Compose Deployment (With Prometheus & Grafana)
 
-Run the full containerized stack — Express API, 3 background worker replicas, Prometheus, and Grafana:
+Run the containerized stack — Express API, 3 background worker replicas, Prometheus, and Grafana (requires `backend/.env` configured with your MongoDB and Redis connection details, as MongoDB and Redis are not bundled in `docker-compose.yml`):
 
 ```bash
 # Build and start all services in the background
@@ -386,10 +386,10 @@ npm run docker:down
 ```
 
 ### Running Services & Ports:
-| Service | Container Name | Port | Description |
+| Service | Container / Service Name | Host Port | Description |
 |---|---|---|---|
 | **API Gateway** | `job_platform_api` | `5000` | Express REST API & `/metrics` exporter |
-| **Worker Cluster** | `job_platform_worker_1..3` | `10000` | BullMQ background workers (3 replicas, horizontally scalable) |
+| **Worker Cluster** | `worker` (3 replicas) | `—` (internal `10000`) | BullMQ background workers (horizontally scalable; no host port mapped in Compose) |
 | **Prometheus** | `job_platform_prometheus` | `9090` | Time-series scraper querying `api:5000/metrics` |
 | **Grafana** | `job_platform_grafana` | `3001` | Auto-provisioned dashboards (`admin` / `admin`) |
 
@@ -435,6 +435,19 @@ All protected endpoints accept authorization through HTTP-only cookies or `Autho
 | `GET` | `/api/jobs/dead` | Retrieve all Dead Letter Queue (`DEAD`) jobs |
 | `POST` | `/api/jobs/:id/retry` | Re-enqueue a failed or dead job into BullMQ |
 
+### Schedule Management Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/schedules` | Create a one-time (`ONCE`) or recurring cron (`RECURRING`) schedule |
+| `GET` | `/api/schedules` | List paginated schedules (`?page=1&limit=10&status=ACTIVE`) |
+| `GET` | `/api/schedules/:scheduleId` | Fetch a specific schedule by ID |
+| `GET` | `/api/schedules/:scheduleId/executions` | Retrieve execution history for a schedule |
+| `PATCH` | `/api/schedules/:scheduleId` | Update schedule configuration |
+| `POST` | `/api/schedules/:scheduleId/pause` | Pause an active schedule |
+| `POST` | `/api/schedules/:scheduleId/resume` | Resume a paused schedule |
+| `POST` | `/api/schedules/:scheduleId/cancel` | Permanently cancel a schedule |
+| `DELETE` | `/api/schedules/:scheduleId` | Delete a schedule |
+
 ### Cluster Telemetry & Monitoring Endpoints
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -470,10 +483,10 @@ Idempotency-Key: e82e2cb6-8df7-46e3-a6ea-f8b1e4da2889
 To test fault-tolerance, retry backoff, and DLQ behavior without real email charges:
 - Sending to `fail@example.com` triggers a simulated transient error. BullMQ will retry with exponential backoff.
 - Submitting an invalid email address (e.g. `invalid-email`) triggers an unrecoverable validation error, directly routing the job to `DEAD` without wasteful retries.
-- With no `BREVO_API_KEY` provided, jobs run in simulation mode with simulated realistic network delivery latency (800ms - 1.5s).
+- With no `BREVO_API_KEY` provided, jobs run in simulation mode with a `500ms` simulated network dispatch delay.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the [ISC License](LICENSE).
+This project is licensed under the **ISC License** (as specified in `package.json`).

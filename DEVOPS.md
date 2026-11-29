@@ -117,12 +117,12 @@ flowchart TD
    - Responds to client with `202 Accepted` and the `jobId`.
 3. **Execution**:
    - An available **Worker** picks up the job from Redis.
-   - Worker acquires a distributed lock in Redis so no other worker touches it.
-   - Status changes to `PROCESSING`.
-   - The worker executes the task (e.g. calls Brevo Email API).
+   - Worker acquires a distributed lock in Redis (`worker:job:<jobId>`, 20s TTL) so no other worker processes it concurrently.
+   - Status changes atomically to `PROCESSING`.
+   - The worker executes the task (e.g. calls Brevo Email API) under a 15s `AbortSignal` timeout.
 4. **Completion or Failure**:
    - **Success**: Status changes to `COMPLETED` in MongoDB.
-   - **Failure**: If an error occurs, BullMQ retries with exponential backoff (e.g. wait 2s, then 4s, then 8s). If all retries fail, it is marked `DEAD` (Dead Letter Queue).
+   - **Failure**: If an error occurs, BullMQ retries with exponential backoff (2s base delay, default 3 attempts). If all retries fail (or an `UnrecoverableError` is thrown), it is marked `DEAD` (Dead Letter Queue).
 5. **Observability**:
    - Prometheus collects the execution time and outcome counter from `/metrics`.
    - Grafana updates charts showing throughput, latency, and queue size in real time.
@@ -171,7 +171,7 @@ Tells us if scheduled jobs (one-time & recurring cron) are firing on time withou
 - `scheduler_trigger_lag_seconds` *(Histogram)*: Delay (`triggeredAt - scheduledFor`) in seconds. High lag means the scheduler is falling behind.
 - `scheduler_schedules_count` *(Gauge)*: Current number of schedules in MongoDB grouped by `status` (`ACTIVE`, `PAUSED`, `COMPLETED`, `CANCELLED`).
 
-> **How the Scheduler avoids duplicate runs across replicas:** Each polling tick acquires a per-schedule Redis distributed lock (`lock:scheduler:schedule:<id>`), atomically advances `nextRunAt` in MongoDB via `findOneAndUpdate` **before** enqueueing, and attaches a deterministic `idempotencyKey` (`sched:<scheduleId>:<scheduledFor>`). Missed runs after downtime follow the schedule's `misfirePolicy` (`SKIP` or `RUN_ONCE`).
+> **How the Scheduler avoids duplicate runs across replicas:** Each 5-second polling tick acquires a per-schedule Redis distributed lock (`scheduler:schedule:<scheduleId>`, 15s TTL), atomically advances `nextRunAt` in MongoDB via `findOneAndUpdate` **before** enqueueing, and attaches a deterministic `idempotencyKey` (`sched:<scheduleId>:<scheduledFor.toISOString()>`). Missed runs (>60s late) follow the schedule's `misfirePolicy` (`SKIP` or `RUN_ONCE`).
 
 ---
 
@@ -299,21 +299,21 @@ Now, if job `6612a8...` fails, you can search for `jobId: "6612a8..."` and see i
 
 Tests ensure that when you change code or refactor a service, you don't accidentally break authentication, rate limiting, or queue processing.
 
-- **Test Runner**: [Vitest](https://vitest.dev/) (blazing-fast native ESM test runner) + [Supertest](https://github.com/ladjs/supertest) (for HTTP assertions).
+- **Test Runner**: [Vitest](https://vitest.dev/) (native ESM test runner) + [Supertest](https://github.com/ladjs/supertest) (for HTTP assertions).
 - **Config**: [`backend/vitest.config.mjs`](file:///d:/Backend/Backend%20Projects/Distributed%20Job%20Processing%20Platform/backend/vitest.config.mjs).
-- **Zero Cloud Dependencies**: All Redis and MongoDB calls are mocked. Tests run 100% locally in isolated worker threads in ~5 seconds.
+- **Zero Cloud Dependencies**: All Redis and MongoDB calls are mocked. Tests run 100% locally in isolated worker threads.
 
 ### Quick Commands
 
 ```bash
-# Run all 137 tests once
+# Run all 161 tests once
 npm --prefix backend test
 
 # Run tests in watch mode (re-runs automatically on file save)
 npm --prefix backend run test:watch
 ```
 
-### Complete Test Breakdown (137 Tests)
+### Complete Test Breakdown (161 Tests)
 
 ```text
  ✓ tests/unit/middleware/auth.test.js (6 tests)
@@ -326,22 +326,26 @@ npm --prefix backend run test:watch
  ✓ tests/unit/socket/queueEvents.test.js (9 tests)
  ✓ tests/unit/socket/socketIndex.test.js (5 tests)
  ✓ tests/unit/services/jobService.test.js (9 tests)
+ ✓ tests/unit/services/scheduleService.test.js (6 tests)
  ✓ tests/unit/services/dlqService.test.js (5 tests)
  ✓ tests/unit/services/monitoringService.test.js (3 tests)
+ ✓ tests/unit/scheduler/schedulerEngine.test.js (5 tests)
  ✓ tests/unit/processors/email.processor.test.js (8 tests)
+ ✓ tests/unit/utils/cronHelper.test.js (7 tests)
  ✓ tests/unit/utils/jwt.test.js (4 tests)
  ✓ tests/unit/utils/lock.test.js (6 tests)
  ✓ tests/unit/utils/metrics.test.js (3 tests)
  ✓ tests/unit/utils/timeout.test.js (4 tests)
  ✓ tests/integration/auth.routes.test.js (12 tests)
  ✓ tests/integration/job.routes.test.js (11 tests)
+ ✓ tests/integration/schedule.routes.test.js (6 tests)
  ✓ tests/integration/dlq.routes.test.js (7 tests)
  ✓ tests/integration/monitoring.routes.test.js (5 tests)
  ✓ tests/integration/health.routes.test.js (4 tests)
  ✓ tests/integration/socket.events.test.js (6 tests)
 
- Test Files  23 passed (23)
-      Tests  137 passed (137)
+ Test Files  27 passed (27)
+      Tests  161 passed (161)
 ```
 
 #### Unit Tests (`backend/tests/unit/`)
@@ -359,9 +363,12 @@ Tests individual functions and middleware in complete isolation:
 | **Queue Listeners** | `queueEvents.test.js` | Tests BullMQ `QueueEvents` forwarding (`active`, `progress`, `completed`, `failed`) to private user and job rooms. |
 | **Socket Server** | `socketIndex.test.js` | Tests Socket.IO initialization with Redis adapter pub/sub clients, user room auto-joining, and graceful shutdown. |
 | **Job Service** | `jobService.test.js` | Tests job creation, priority mapping, cancellation, pagination, and status filters. |
+| **Schedule Service** | `scheduleService.test.js` | Tests schedule CRUD, pause/resume/cancel lifecycle, and validation. |
 | **DLQ Service** | `dlqService.test.js` | Tests fetching dead jobs, re-enqueuing them back into BullMQ, and resetting attempt counters. |
 | **Monitoring** | `monitoringService.test.js` | Tests metric aggregation, queue counting, and worker heartbeat parsing. |
-| **Email Processor** | `email.processor.test.js` | Tests Brevo email sending, exponential backoff retries on network error, and dead-lettering on fatal errors. |
+| **Scheduler Engine** | `schedulerEngine.test.js` | Tests distributed lock, atomic claim, and misfire `SKIP`/`RUN_ONCE` policies. |
+| **Email Processor** | `email.processor.test.js` | Tests Brevo email sending, simulated dispatch, retries on transient error, and dead-lettering on fatal errors. |
+| **Cron Helper** | `cronHelper.test.js` | Tests cron expression validation and timezone-aware `nextRunAt` calculations. |
 | **Distributed Lock** | `lock.test.js` | Tests Redis atomic locks (`SET NX EX`), race-condition handling, TTL expiry, and safe token releases. |
 | **Timeout Guard** | `timeout.test.js` | Tests worker task execution deadlines and graceful abort handling using `AbortSignal`. |
 | **JWT Utilities** | `jwt.test.js` | Tests access/refresh token generation, cryptographic signing, and expiration decoding. |
@@ -374,6 +381,7 @@ Spins up the Express application and sends real simulated HTTP and WebSocket req
 |---|---|
 | `auth.routes.test.js` | Full auth cycle: user registration, duplicate email rejection, login, cookie issuance, token rotation, and logout. |
 | `job.routes.test.js` | Full job cycle: `POST /api/jobs` returns 202, schema validation returns 400, fetching by ID, pagination, and cancelling pending jobs. |
+| `schedule.routes.test.js` | Full schedule API lifecycle: create, list, update, pause, resume, cancel, delete, and execution history. |
 | `dlq.routes.test.js` | Querying dead jobs, retrying a dead job via `POST /api/jobs/:id/retry`, and preventing retry of active jobs. |
 | `monitoring.routes.test.js` | Security check ensuring monitoring endpoints require authentication, returning queue & worker stats. |
 | `health.routes.test.js` | Unauthenticated `GET /health` returns 200 OK, Helmet security headers, 404s on non-existent routes, and `GET /metrics` Prometheus scrape endpoint. |
@@ -444,7 +452,7 @@ k6 run -e BASE_URL=https://your-api.onrender.com backend/tests/load/smoke.js
 
 ### Run Everything with Docker Compose
 
-Rather than manually launching Redis, MongoDB, Prometheus, Grafana, API, and Workers in 6 separate terminal windows, [`backend/docker-compose.yml`](file:///d:/Backend/Backend%20Projects/Distributed%20Job%20Processing%20Platform/backend/docker-compose.yml) starts the entire ecosystem with one command:
+Rather than manually launching Prometheus, Grafana, API, and Workers in separate terminal windows, [`backend/docker-compose.yml`](file:///d:/Backend/Backend%20Projects/Distributed%20Job%20Processing%20Platform/backend/docker-compose.yml) starts the application and observability stack with one command (MongoDB and Redis are not included in `docker-compose.yml` and must be configured in `backend/.env`):
 
 ```bash
 # Build and start all containers in the background
@@ -459,10 +467,10 @@ npm run docker:down
 
 ### Containers in the Stack
 
-| Container Name | Internal Port | Host Port | What It Runs |
+| Service / Container | Internal Port | Host Port | What It Runs |
 |---|---|---|---|
 | `job_platform_api` | 5000 | `5000` | Express API Gateway (accepts jobs, serves `/metrics`) |
-| `job_platform_worker_1..3` | 10000 | — | BullMQ Workers (3 worker replicas running by default) |
+| `worker` (3 replicas) | 10000 | — | BullMQ Workers (3 worker replicas running by default; no host port mapped) |
 | `job_platform_prometheus` | 9090 | `9090` | Prometheus time-series database (scrapes metrics) |
 | `job_platform_grafana` | 3000 | `3001` | Grafana visual dashboard (pre-loaded with charts) |
 
@@ -512,7 +520,7 @@ When an alert triggers or something goes wrong, follow these battle-tested recip
    - If it shows `0`, your workers are dead or disconnected from Redis.
    - Run `docker compose -f backend/docker-compose.yml ps` to check if workers are running.
 2. **Check P95 Execution Latency**:
-   - If jobs are taking 30+ seconds, the third-party API (e.g. Brevo) may be slow or timing out.
+   - If jobs are approaching the 15s execution timeout (`JOB_TIMEOUT_MS`), the third-party API (e.g. Brevo) may be slow or timing out.
 3. **Resolution**:
    - **Step A**: Add more workers to process the backlog faster:
      ```bash
@@ -587,12 +595,13 @@ Bookmark this table for everyday commands across testing, monitoring, and operat
 
 | Category | Command | Description |
 |---|---|---|
-| **Automated Tests** | `npm --prefix backend test` | Run all 100 unit & integration tests once |
+| **Automated Tests** | `npm --prefix backend test` | Run all 161 unit & integration tests once |
 | **Automated Tests** | `npm --prefix backend run test:watch` | Run tests in interactive watch mode |
 | **Load Testing** | `npm run test:load:smoke` | Run light sanity smoke test (3 VUs) |
 | **Load Testing** | `npm run test:load:jobs` | Run job ingestion throughput benchmark |
 | **Load Testing** | `npm run test:load:rate-limit` | Test rate limiter DDoS protection |
 | **Load Testing** | `npm run test:load:idempotency` | Test duplicate prevention with same key |
+| **Load Testing** | `npm run test:load:socket` | Test WebSocket concurrent connections |
 | **Docker** | `npm run docker:up` | Build & launch API, Workers, Prometheus, Grafana |
 | **Docker** | `npm run docker:down` | Stop and remove all Docker containers |
 | **Docker** | `docker compose -f backend/docker-compose.yml logs -f` | Stream logs from all running containers |
