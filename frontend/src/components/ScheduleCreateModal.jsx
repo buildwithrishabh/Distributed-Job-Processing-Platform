@@ -317,25 +317,15 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 <Settings2 size={14} /> Advanced scheduler settings
               </summary>
               <div className="advanced-fields">
-                <div className="form-row-2">
-                  <Field label="Misfire policy">
-                    <FormSelect
-                      value={misfirePolicy}
-                      onChange={setMisfirePolicy}
-                      options={MISFIRE_OPTIONS}
-                      ariaLabel="Misfire policy"
-                    />
-                  </Field>
-                  <Field label="Priority (higher = sooner)">
-                    <input
-                      name="priority"
-                      type="number"
-                      min="0"
-                      value={priority}
-                      onChange={(e) => setPriority(e.target.value)}
-                    />
-                  </Field>
-                </div>
+                <Field label="Priority (higher = sooner)">
+                  <input
+                    name="priority"
+                    type="number"
+                    min="0"
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value)}
+                  />
+                </Field>
                 <Field label="Max attempts">
                   <input
                     name="maxAttempts"
@@ -346,6 +336,17 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     onChange={(e) => setMaxAttempts(e.target.value)}
                   />
                 </Field>
+                <div style={{ gridColumn: "span 2" }}>
+                  <Field label="Misfire policy">
+                    <FormSelect
+                      value={misfirePolicy}
+                      onChange={setMisfirePolicy}
+                      options={MISFIRE_OPTIONS}
+                      ariaLabel="Misfire policy"
+                      dropUp
+                    />
+                  </Field>
+                </div>
               </div>
             </details>
 

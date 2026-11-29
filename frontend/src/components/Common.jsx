@@ -258,7 +258,13 @@ export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS }) {
   );
 }
 
-export function FormSelect({ value, onChange, options = [], ariaLabel = "Select option" }) {
+export function FormSelect({
+  value,
+  onChange,
+  options = [],
+  ariaLabel = "Select option",
+  dropUp = false,
+}) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const selected = options.find((o) => o.value === value) || options[0];
@@ -296,7 +302,10 @@ export function FormSelect({ value, onChange, options = [], ariaLabel = "Select 
       </button>
 
       {open && (
-        <div className="status-options form-select-options" role="listbox">
+        <div
+          className={`status-options form-select-options ${dropUp ? "drop-up" : ""}`}
+          role="listbox"
+        >
           <div className="status-options-body">
             {options.map((opt) => {
               const isSelected = opt.value === value;

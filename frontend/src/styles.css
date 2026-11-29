@@ -2811,7 +2811,9 @@ tbody tr.clickable-row:hover .worker-icon {
 
 .status-options-body {
   overflow-y: auto;
-  max-height: 310px;
+  min-height: 0;
+  flex: 1 1 auto;
+  max-height: min(260px, 48vh);
   padding-right: 2px;
 }
 
@@ -3527,6 +3529,11 @@ tbody tr.clickable-row:hover .worker-icon {
   width: 100%;
   min-width: 220px;
   max-height: 220px;
+}
+
+.form-select-options.drop-up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .form-select-options .status-options-body {
