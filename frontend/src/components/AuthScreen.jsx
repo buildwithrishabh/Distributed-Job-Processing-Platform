@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
@@ -8,11 +8,21 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pageGlowing, setPageGlowing] = useState(false);
+  const pageRef = useRef(null);
 
   useEffect(() => {
     setMode(initialMode);
     setError("");
   }, [initialMode]);
+
+  const handleMouseMove = (e) => {
+    const el = pageRef.current;
+    if (!el) return;
+    el.style.setProperty("--hx", `${e.clientX}px`);
+    el.style.setProperty("--hy", `${e.clientY}px`);
+    if (!pageGlowing) setPageGlowing(true);
+  };
 
   async function submit(event) {
     event.preventDefault();
@@ -40,81 +50,105 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-brand">
-        <div className="brand-mark">Q</div>
-        <span>
-          queue<span className="brand-dot">.</span>
-        </span>
+    <div
+      ref={pageRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setPageGlowing(true)}
+      onMouseLeave={() => setPageGlowing(false)}
+      className={`auth-page ${pageGlowing ? "is-glowing" : ""}`}
+    >
+      <div className="home-ambient" aria-hidden="true">
+        <div className="home-cursor-glow" />
+        <div className="home-cursor-grid" />
       </div>
-      {onBack && (
-        <button type="button" className="button auth-back-btn" onClick={onBack}>
-          <ArrowLeft size={14} /> Back to home
-        </button>
-      )}
-      <div className="auth-card">
-        <div className="auth-eyebrow">DISTRIBUTED JOB PLATFORM</div>
-        <h1>{mode === "login" ? "Welcome back" : "Create account"}</h1>
-        <p>
-          {mode === "login"
-            ? "Sign in to manage and monitor background jobs."
-            : "Set up your workspace to process jobs at scale."}
-        </p>
-        <form onSubmit={submit} className="form-stack">
-          {mode === "register" && (
-            <Field label="Full name">
+
+      <header className="home-nav-wrap auth-nav-wrap">
+        <div className="home-nav">
+          <div className="home-brand">
+            <div className="brand-mark">Q</div>
+            <span>
+              queue<span className="brand-dot">.</span>
+            </span>
+          </div>
+
+          <div className="home-nav-actions">
+            {onBack && (
+              <button type="button" className="button" onClick={onBack}>
+                <ArrowLeft size={14} /> Back to home
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="auth-main">
+        <div className="auth-card">
+          <div className="auth-eyebrow">
+            <span className="live-dot connected" />
+            <span>DISTRIBUTED JOB PLATFORM</span>
+          </div>
+          <h1>{mode === "login" ? "Welcome back" : "Create account"}</h1>
+          <p>
+            {mode === "login"
+              ? "Sign in to manage and monitor background jobs."
+              : "Set up your workspace to process jobs at scale."}
+          </p>
+          <form onSubmit={submit} className="form-stack">
+            {mode === "register" && (
+              <Field label="Full name">
+                <input
+                  name="name"
+                  autoComplete="name"
+                  placeholder="Alex Developer"
+                  required
+                />
+              </Field>
+            )}
+            <Field label="Email address">
               <input
-                name="name"
-                autoComplete="name"
-                placeholder="Alex Developer"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="alex@example.com"
                 required
               />
             </Field>
-          )}
-          <Field label="Email address">
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="alex@example.com"
-              required
-            />
-          </Field>
-          <Field label="Password">
-            <input
-              name="password"
-              type="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              minLength={6}
-              placeholder="••••••••"
-              required
-            />
-          </Field>
-          {error && <InlineError>{error}</InlineError>}
-          <button className="button primary full" disabled={busy}>
-            {busy ? (
-              <LoaderCircle className="spin" size={15} />
-            ) : (
-              <>
-                {mode === "login" ? "Sign in" : "Create account"}
-                <ArrowRight size={15} />
-              </>
-            )}
-          </button>
-        </form>
-        <div className="auth-switch">
-          {mode === "login" ? "New to Queue?" : "Already have an account?"}{" "}
-          <button
-            onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setError("");
-            }}
-          >
-            {mode === "login" ? "Create account" : "Sign in"}
-          </button>
+            <Field label="Password">
+              <input
+                name="password"
+                type="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={6}
+                placeholder="••••••••"
+                required
+              />
+            </Field>
+            {error && <InlineError>{error}</InlineError>}
+            <button className="button primary full" disabled={busy}>
+              {busy ? (
+                <LoaderCircle className="spin" size={15} />
+              ) : (
+                <>
+                  {mode === "login" ? "Sign in" : "Create account"}
+                  <ArrowRight size={15} />
+                </>
+              )}
+            </button>
+          </form>
+          <div className="auth-switch">
+            {mode === "login" ? "New to Queue?" : "Already have an account?"}{" "}
+            <button
+              onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setError("");
+              }}
+            >
+              {mode === "login" ? "Create account" : "Sign in"}
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="auth-footer">Secure access · HTTP-only session cookies</div>
+        <div className="auth-footer">Secure access · HTTP-only session cookies</div>
+      </main>
     </div>
   );
 }

@@ -309,22 +309,22 @@ export function HomePage({ onNavigateAuth }) {
           </div>
 
           <div className="home-stats-strip">
-            <SpotlightCard className="home-stat-item">
+            <div className="home-stat-item">
               <strong>&lt; 5ms</strong>
               <span>API enqueue latency</span>
-            </SpotlightCard>
-            <SpotlightCard className="home-stat-item">
+            </div>
+            <div className="home-stat-item">
               <strong>3x Backoff</strong>
               <span>Automatic retry &amp; DLQ</span>
-            </SpotlightCard>
-            <SpotlightCard className="home-stat-item">
+            </div>
+            <div className="home-stat-item">
               <strong>100% Atomic</strong>
               <span>Redis locks &amp; idempotency</span>
-            </SpotlightCard>
-            <SpotlightCard className="home-stat-item">
+            </div>
+            <div className="home-stat-item">
               <strong>161 Tests</strong>
               <span>Vitest unit &amp; integration</span>
-            </SpotlightCard>
+            </div>
           </div>
         </section>
 
