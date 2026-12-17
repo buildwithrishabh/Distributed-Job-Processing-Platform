@@ -336,7 +336,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     onChange={(e) => setMaxAttempts(e.target.value)}
                   />
                 </Field>
-                <div style={{ gridColumn: "span 2" }}>
+                <div className="form-span-2">
                   <Field label="Misfire policy">
                     <FormSelect
                       value={misfirePolicy}

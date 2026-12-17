@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { nav, shortId } from "./utils";
-import { MobileDesktopOnlyNotice } from "./components/Common";
 import { HomePage } from "./components/HomePage";
 import { AuthScreen } from "./components/AuthScreen";
 import { HelpSupportPage } from "./components/HelpSupportPage";
@@ -47,11 +46,23 @@ function DashboardShell({ user, onSignOut }) {
     window.setTimeout(() => setNotice(null), 4500);
   }, []);
 
-  // Global ESC key listener to close modal drawers
+  // Lock body scroll when mobile drawer or modal is open
+  useEffect(() => {
+    const hasOpenLayer = mobileOpen || createOpen || createScheduleOpen || Boolean(detail) || Boolean(scheduleDetail);
+    if (!hasOpenLayer) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
+
+  // Global ESC key listener to close mobile drawer and modal drawers
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        if (createOpen) setCreateOpen(false);
+        if (mobileOpen) setMobileOpen(false);
+        else if (createOpen) setCreateOpen(false);
         else if (createScheduleOpen) setCreateScheduleOpen(false);
         else if (detail) setDetail(null);
         else if (scheduleDetail) setScheduleDetail(null);
@@ -59,7 +70,7 @@ function DashboardShell({ user, onSignOut }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [createOpen, createScheduleOpen, detail, scheduleDetail]);
+  }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
 
   // Global background notifications for terminal job events.
   // Fix #6: skip the toast if the detail modal is already open for that job —
@@ -97,7 +108,9 @@ function DashboardShell({ user, onSignOut }) {
             queue<span className="brand-dot">.</span>
           </span>
           <button
+            type="button"
             className="icon-button mobile-close"
+            aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
           >
             <X size={17} />
@@ -334,17 +347,6 @@ function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [authView, setAuthView] = useState("home");
-  const [isMobileScreen, setIsMobileScreen] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 860 : false
-  );
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobileScreen(window.innerWidth < 860);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   useEffect(() => {
     api
@@ -389,10 +391,6 @@ function App() {
         notify={() => {}}
       />
     );
-  }
-
-  if (isMobileScreen) {
-    return <MobileDesktopOnlyNotice />;
   }
 
   return (
