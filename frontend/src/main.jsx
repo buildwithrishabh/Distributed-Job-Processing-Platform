@@ -6,7 +6,6 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
-  EyeOff,
   LoaderCircle,
   LogOut,
   Menu,
@@ -37,7 +36,7 @@ const SIDEBAR_STORAGE_KEY = "queue:sidebar-state";
 function readInitialSidebarState() {
   try {
     const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
+    if (saved === "expanded" || saved === "collapsed") {
       return saved;
     }
   } catch {
@@ -143,16 +142,12 @@ function DashboardShell({ user, onSignOut }) {
   const current = nav.find((item) => item.id === page);
   const pageTitle = page === "docs" ? "Help & support" : current?.label;
   const isCollapsed = sidebarState === "collapsed";
-  const isHidden = sidebarState === "hidden";
 
   return (
     <div className={`app-shell sidebar-${sidebarState}`}>
       <div className="home-ambient" aria-hidden="true" />
       <aside
-        className={`sidebar ${mobileOpen ? "open" : ""} ${isCollapsed ? "is-collapsed" : ""} ${
-          isHidden ? "is-hidden" : ""
-        }`}
-        aria-hidden={isHidden && !mobileOpen ? true : undefined}
+        className={`sidebar ${mobileOpen ? "open" : ""} ${isCollapsed ? "is-collapsed" : ""}`}
       >
         <div className="brand">
           <div className="brand-mark">Q</div>
@@ -169,17 +164,6 @@ function DashboardShell({ user, onSignOut }) {
             >
               {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
-            {!isCollapsed && (
-              <button
-                type="button"
-                className="icon-button sidebar-hide-btn"
-                aria-label="Hide sidebar"
-                title="Hide sidebar"
-                onClick={() => updateSidebarState("hidden")}
-              >
-                <EyeOff size={14} />
-              </button>
-            )}
             <button
               type="button"
               className="icon-button mobile-close"
@@ -311,17 +295,6 @@ function DashboardShell({ user, onSignOut }) {
             >
               <Menu size={18} />
             </button>
-            {isHidden && (
-              <button
-                type="button"
-                className="icon-button bordered desktop-sidebar-reopen"
-                aria-label="Show sidebar"
-                title="Show sidebar"
-                onClick={() => updateSidebarState("expanded")}
-              >
-                <PanelLeftOpen size={16} />
-              </button>
-            )}
             <div className="breadcrumbs">
               <span>Workspace</span>
               <span className="crumb-slash">/</span>

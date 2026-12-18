@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
+  Code2,
   LoaderCircle,
+  Mail,
   Plus,
   Settings2,
   Shield,
@@ -14,6 +16,7 @@ import { Field, InlineError } from "./Common";
 export function JobSubmitModal({ onClose, onCreated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [useIdempotency, setUseIdempotency] = useState(true);
 
   // Form states to support one-click preset templates
@@ -26,6 +29,8 @@ export function JobSubmitModal({ onClose, onCreated }) {
   const [maxAttempts, setMaxAttempts] = useState(3);
 
   const applyTemplate = (type) => {
+    setFieldErrors({});
+    setError("");
     if (type === "welcome") {
       setTo("user@example.com");
       setSubject("Welcome to Queue Platform!");
@@ -50,15 +55,45 @@ export function JobSubmitModal({ onClose, onCreated }) {
     }
   };
 
+  const payloadObj = {
+    to: to.trim() || "name@example.com",
+    subject: subject.trim() || "Your email subject",
+    ...(body ? { body } : {}),
+    ...(html ? { html } : {}),
+    ...(text ? { text } : {}),
+  };
+
+  const validate = () => {
+    const next = {};
+    const cleanTo = to.trim();
+    if (!cleanTo) {
+      next.to = "Recipient email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTo)) {
+      next.to = "Enter a valid email address.";
+    }
+    if (!subject.trim()) {
+      next.subject = "Subject is required.";
+    }
+    return next;
+  };
+
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
+
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     setBusy(true);
     setError("");
 
     try {
-      const payloadObj = {
-        to,
-        subject,
+      const submitPayload = {
+        to: to.trim(),
+        subject: subject.trim(),
         ...(body ? { body } : {}),
         ...(html ? { html } : {}),
         ...(text ? { text } : {}),
@@ -66,7 +101,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
 
       const jobData = {
         type: "email",
-        payload: payloadObj,
+        payload: submitPayload,
         priority: Number(priority),
         maxAttempts: Number(maxAttempts),
       };
@@ -104,8 +139,10 @@ export function JobSubmitModal({ onClose, onCreated }) {
           <div className="modal-header-actions">
             <kbd className="shortcut-badge">ESC</kbd>
             <button
+              type="button"
               className="icon-button bordered"
               onClick={onClose}
+              aria-label="Close modal"
               title="Close modal (Esc)"
             >
               <X size={16} />
@@ -115,7 +152,9 @@ export function JobSubmitModal({ onClose, onCreated }) {
 
         <div className="modal-body">
           <div className="info-callout">
-            <span>@</span>
+            <span className="callout-icon">
+              <Mail size={16} />
+            </span>
             <div>
               <strong>Email Processor · BullMQ</strong>
               <p>
@@ -126,11 +165,12 @@ export function JobSubmitModal({ onClose, onCreated }) {
 
           <div className="template-pills">
             <span className="template-pills-label">
-              <Sparkles size={12} color="var(--primary)" /> Quick templates:
+              <Sparkles size={12} /> Quick templates:
             </span>
             <button
               type="button"
               className="template-pill"
+              disabled={busy}
               onClick={() => applyTemplate("welcome")}
             >
               Welcome Email
@@ -138,6 +178,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
             <button
               type="button"
               className="template-pill"
+              disabled={busy}
               onClick={() => applyTemplate("reset")}
             >
               Password Reset
@@ -145,39 +186,69 @@ export function JobSubmitModal({ onClose, onCreated }) {
             <button
               type="button"
               className="template-pill"
+              disabled={busy}
               onClick={() => applyTemplate("report")}
             >
               System Report
             </button>
           </div>
 
-          <form id="create-job-form" onSubmit={submit} className="form-stack modal-form">
+          <form id="create-job-form" onSubmit={submit} className="form-stack modal-form" noValidate>
+            <div className="form-section-title mono">1 · DELIVERY</div>
             <div className="form-row-2">
-              <Field label="Recipient email">
+              <Field
+                label={
+                  <>
+                    Recipient email <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="to"
                   type="email"
                   required
+                  disabled={busy}
                   placeholder="name@example.com"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.to)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    if (fieldErrors.to) setFieldErrors((p) => ({ ...p, to: "" }));
+                  }}
                 />
+                {fieldErrors.to && <span className="field-error-text">{fieldErrors.to}</span>}
               </Field>
-              <Field label="Subject">
+              <Field
+                label={
+                  <>
+                    Subject <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="subject"
                   required
+                  disabled={busy}
                   placeholder="Your email subject"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.subject)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (fieldErrors.subject) setFieldErrors((p) => ({ ...p, subject: "" }));
+                  }}
                 />
+                {fieldErrors.subject && (
+                  <span className="field-error-text">{fieldErrors.subject}</span>
+                )}
               </Field>
             </div>
 
+            <div className="form-section-title mono">2 · MESSAGE CONTENT</div>
             <Field label="Body (Plain Text)">
               <textarea
                 name="body"
                 rows={3}
+                disabled={busy}
                 placeholder="A plain text message..."
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
@@ -189,6 +260,8 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 <textarea
                   name="html"
                   rows={2}
+                  className="mono"
+                  disabled={busy}
                   placeholder="<p>Optional HTML content</p>"
                   value={html}
                   onChange={(e) => setHtml(e.target.value)}
@@ -198,6 +271,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 <textarea
                   name="text"
                   rows={2}
+                  disabled={busy}
                   placeholder="Optional plain text version"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -216,6 +290,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
                       name="priority"
                       type="number"
                       min="0"
+                      disabled={busy}
                       value={priority}
                       onChange={(e) => setPriority(e.target.value)}
                     />
@@ -226,6 +301,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
                       type="number"
                       min="1"
                       step="1"
+                      disabled={busy}
                       value={maxAttempts}
                       onChange={(e) => setMaxAttempts(e.target.value)}
                     />
@@ -234,12 +310,31 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 <label className="check-row">
                   <input
                     type="checkbox"
+                    disabled={busy}
                     checked={useIdempotency}
                     onChange={(e) => setUseIdempotency(e.target.checked)}
                   />
-                  <span>Protect against duplicate submissions (Idempotency Key)</span>
+                  <span>Protect against duplicate submissions (Idempotency-Key)</span>
                 </label>
               </div>
+            </details>
+
+            <details className="advanced">
+              <summary>
+                <Code2 size={14} /> JSON payload preview
+              </summary>
+              <pre className="modal-json-preview mono">
+                {JSON.stringify(
+                  {
+                    type: "email",
+                    priority: Number(priority),
+                    maxAttempts: Number(maxAttempts),
+                    payload: payloadObj,
+                  },
+                  null,
+                  2
+                )}
+              </pre>
             </details>
 
             {error && <InlineError>{error}</InlineError>}
@@ -255,6 +350,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
             <button
               type="button"
               className="button secondary"
+              disabled={busy}
               onClick={onClose}
             >
               Cancel
@@ -266,11 +362,14 @@ export function JobSubmitModal({ onClose, onCreated }) {
               disabled={busy}
             >
               {busy ? (
-                <LoaderCircle className="spin" size={15} />
+                <>
+                  <LoaderCircle className="spin" size={15} /> Submitting...
+                </>
               ) : (
-                <Plus size={15} />
-              )}{" "}
-              Submit job
+                <>
+                  <Plus size={15} /> Submit job
+                </>
+              )}
             </button>
           </div>
         </div>

@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { LoaderCircle, Plus, Settings2, Shield, Sparkles, X } from "lucide-react";
+import {
+  CalendarClock,
+  Clock3,
+  LoaderCircle,
+  Plus,
+  Settings2,
+  Shield,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
 import { Field, FormSelect, InlineError } from "./Common";
@@ -44,12 +53,13 @@ const describeCron = (expr = "") => {
     "0 9 * * *": "Runs daily at 09:00 in selected timezone",
     "0 9 * * 1": "Runs every Monday at 09:00 in selected timezone",
   };
-  return map[expr.trim()] || "Format: minute · hour · day · month · weekday";
+  return map[expr.trim()] || "5-field cron: minute · hour · day · month · weekday";
 };
 
 export function ScheduleCreateModal({ onClose, onCreated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [name, setName] = useState("");
   const [scheduleType, setScheduleType] = useState("RECURRING");
@@ -66,6 +76,8 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
   const [maxAttempts, setMaxAttempts] = useState(3);
 
   const applyEmailPreset = (kind) => {
+    setFieldErrors({});
+    setError("");
     if (kind === "digest") {
       setName("Daily Platform Digest");
       setScheduleType("RECURRING");
@@ -89,22 +101,57 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
     }
   };
 
+  const validate = () => {
+    const next = {};
+    if (!name.trim()) next.name = "Schedule name is required.";
+    if (scheduleType === "ONCE") {
+      if (!runAtLocal) {
+        next.runAtLocal = "Select a date and time.";
+      } else if (Number.isNaN(new Date(runAtLocal).getTime())) {
+        next.runAtLocal = "Enter a valid date and time.";
+      }
+    } else {
+      const parts = cronExpression.trim().split(/\s+/).filter(Boolean);
+      if (!cronExpression.trim()) {
+        next.cronExpression = "Cron expression is required.";
+      } else if (parts.length < 5 || parts.length > 6) {
+        next.cronExpression = "Expected 5 space-separated cron fields (e.g. */5 * * * *).";
+      }
+    }
+    const cleanTo = to.trim();
+    if (!cleanTo) {
+      next.to = "Recipient email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTo)) {
+      next.to = "Enter a valid email address.";
+    }
+    if (!subject.trim()) next.subject = "Subject is required.";
+    return next;
+  };
+
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
+
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     setBusy(true);
     setError("");
 
     try {
       const payload = {
-        to,
-        subject,
+        to: to.trim(),
+        subject: subject.trim(),
         ...(body ? { body } : {}),
         ...(html ? { html } : {}),
         ...(text ? { text } : {}),
       };
 
       const bodyData = {
-        name,
+        name: name.trim(),
         jobType: "email",
         payload,
         scheduleType,
@@ -114,7 +161,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
         maxAttempts: Number(maxAttempts),
         ...(scheduleType === "ONCE"
           ? { runAt: new Date(runAtLocal).toISOString() }
-          : { cronExpression }),
+          : { cronExpression: cronExpression.trim() }),
       };
 
       const res = await api.createSchedule(bodyData);
@@ -147,8 +194,10 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
           <div className="modal-header-actions">
             <kbd className="shortcut-badge">ESC</kbd>
             <button
+              type="button"
               className="icon-button bordered"
               onClick={onClose}
+              aria-label="Close modal"
               title="Close modal (Esc)"
             >
               <X size={16} />
@@ -158,7 +207,9 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
 
         <div className="modal-body">
           <div className="info-callout">
-            <span>@</span>
+            <span className="callout-icon">
+              <CalendarClock size={16} />
+            </span>
             <div>
               <strong>Distributed Scheduler · BullMQ</strong>
               <p>
@@ -169,11 +220,12 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
 
           <div className="template-pills">
             <span className="template-pills-label">
-              <Sparkles size={12} color="var(--primary)" /> Quick templates:
+              <Sparkles size={12} /> Quick templates:
             </span>
             <button
               type="button"
               className="template-pill"
+              disabled={busy}
               onClick={() => applyEmailPreset("digest")}
             >
               Daily Digest
@@ -181,27 +233,46 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             <button
               type="button"
               className="template-pill"
+              disabled={busy}
               onClick={() => applyEmailPreset("reminder")}
             >
               Weekly Audit
             </button>
           </div>
 
-          <form id="create-schedule-form" onSubmit={submit} className="form-stack modal-form">
+          <form id="create-schedule-form" onSubmit={submit} className="form-stack modal-form" noValidate>
+            <div className="form-section-title mono">1 · SCHEDULE TIMING</div>
             <div className="form-row-2">
-              <Field label="Schedule name">
+              <Field
+                label={
+                  <>
+                    Schedule name <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="name"
                   required
+                  disabled={busy}
                   placeholder="e.g., Daily Digest"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: "" }));
+                  }}
                 />
+                {fieldErrors.name && (
+                  <span className="field-error-text">{fieldErrors.name}</span>
+                )}
               </Field>
               <Field label="Schedule type">
                 <FormSelect
                   value={scheduleType}
-                  onChange={setScheduleType}
+                  onChange={(val) => {
+                    setScheduleType(val);
+                    setFieldErrors((p) => ({ ...p, runAtLocal: "", cronExpression: "" }));
+                  }}
                   options={SCHEDULE_TYPE_OPTIONS}
                   ariaLabel="Schedule type"
                 />
@@ -209,14 +280,32 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             </div>
 
             {scheduleType === "ONCE" ? (
-              <Field label="Run at (local time)">
+              <Field
+                label={
+                  <>
+                    Run at (local time) <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="runAt"
                   type="datetime-local"
                   required
+                  disabled={busy}
                   value={runAtLocal}
-                  onChange={(e) => setRunAtLocal(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.runAtLocal)}
+                  onChange={(e) => {
+                    setRunAtLocal(e.target.value);
+                    if (fieldErrors.runAtLocal) setFieldErrors((p) => ({ ...p, runAtLocal: "" }));
+                  }}
                 />
+                {fieldErrors.runAtLocal ? (
+                  <span className="field-error-text">{fieldErrors.runAtLocal}</span>
+                ) : (
+                  <span className="field-helper-text">
+                    <Clock3 size={11} /> Interpreted in your local browser timezone and stored as UTC.
+                  </span>
+                )}
               </Field>
             ) : (
               <>
@@ -226,26 +315,49 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     <button
                       key={p.expr}
                       type="button"
-                      className="template-pill"
-                      onClick={() => setCronExpression(p.expr)}
+                      disabled={busy}
+                      className={`template-pill ${
+                        cronExpression.trim() === p.expr ? "is-selected" : ""
+                      }`}
+                      onClick={() => {
+                        setCronExpression(p.expr);
+                        if (fieldErrors.cronExpression) {
+                          setFieldErrors((prev) => ({ ...prev, cronExpression: "" }));
+                        }
+                      }}
                     >
                       {p.label}
                     </button>
                   ))}
                 </div>
                 <div className="form-row-2">
-                  <Field label="Cron expression">
+                  <Field
+                    label={
+                      <>
+                        Cron expression <span className="req-mark">*</span>
+                      </>
+                    }
+                  >
                     <input
                       name="cronExpression"
                       required
+                      disabled={busy}
                       className="mono"
                       placeholder="*/5 * * * *"
                       value={cronExpression}
-                      onChange={(e) => setCronExpression(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.cronExpression)}
+                      onChange={(e) => {
+                        setCronExpression(e.target.value);
+                        if (fieldErrors.cronExpression) {
+                          setFieldErrors((p) => ({ ...p, cronExpression: "" }));
+                        }
+                      }}
                     />
-                    <small className="muted" style={{ fontSize: "11px", marginTop: 4 }}>
-                      {describeCron(cronExpression)}
-                    </small>
+                    {fieldErrors.cronExpression ? (
+                      <span className="field-error-text">{fieldErrors.cronExpression}</span>
+                    ) : (
+                      <span className="field-helper-text">{describeCron(cronExpression)}</span>
+                    )}
                   </Field>
                   <Field label="Timezone">
                     <FormSelect
@@ -254,30 +366,58 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                       options={TIMEZONE_OPTIONS}
                       ariaLabel="Timezone"
                     />
+                    <span className="field-helper-text mono">Active: {timezone}</span>
                   </Field>
                 </div>
               </>
             )}
 
+            <div className="form-section-title mono">2 · EMAIL PAYLOAD</div>
             <div className="form-row-2">
-              <Field label="Recipient email">
+              <Field
+                label={
+                  <>
+                    Recipient email <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="to"
                   type="email"
                   required
+                  disabled={busy}
                   placeholder="name@example.com"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.to)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    if (fieldErrors.to) setFieldErrors((p) => ({ ...p, to: "" }));
+                  }}
                 />
+                {fieldErrors.to && <span className="field-error-text">{fieldErrors.to}</span>}
               </Field>
-              <Field label="Subject">
+              <Field
+                label={
+                  <>
+                    Subject <span className="req-mark">*</span>
+                  </>
+                }
+              >
                 <input
                   name="subject"
                   required
+                  disabled={busy}
                   placeholder="Your email subject"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.subject)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (fieldErrors.subject) setFieldErrors((p) => ({ ...p, subject: "" }));
+                  }}
                 />
+                {fieldErrors.subject && (
+                  <span className="field-error-text">{fieldErrors.subject}</span>
+                )}
               </Field>
             </div>
 
@@ -285,6 +425,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
               <textarea
                 name="body"
                 rows={3}
+                disabled={busy}
                 placeholder="A plain text message..."
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
@@ -296,6 +437,8 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 <textarea
                   name="html"
                   rows={2}
+                  className="mono"
+                  disabled={busy}
                   placeholder="<p>Optional HTML content</p>"
                   value={html}
                   onChange={(e) => setHtml(e.target.value)}
@@ -305,6 +448,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                 <textarea
                   name="text"
                   rows={2}
+                  disabled={busy}
                   placeholder="Optional plain text version"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -322,6 +466,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     name="priority"
                     type="number"
                     min="0"
+                    disabled={busy}
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
                   />
@@ -332,6 +477,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
                     type="number"
                     min="1"
                     step="1"
+                    disabled={busy}
                     value={maxAttempts}
                     onChange={(e) => setMaxAttempts(e.target.value)}
                   />
@@ -360,7 +506,12 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
             <span>Redis BullMQ Scheduler</span>
           </div>
           <div className="modal-footer-actions">
-            <button type="button" className="button secondary" onClick={onClose}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={onClose}
+            >
               Cancel
             </button>
             <button
@@ -369,8 +520,15 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
               className="button primary"
               disabled={busy}
             >
-              {busy ? <LoaderCircle className="spin" size={15} /> : <Plus size={15} />}{" "}
-              Create schedule
+              {busy ? (
+                <>
+                  <LoaderCircle className="spin" size={15} /> Creating...
+                </>
+              ) : (
+                <>
+                  <Plus size={15} /> Create schedule
+                </>
+              )}
             </button>
           </div>
         </div>
