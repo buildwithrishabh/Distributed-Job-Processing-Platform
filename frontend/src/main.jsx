@@ -91,6 +91,7 @@ function DashboardShell({ user, onSignOut }) {
   // Global ESC key listener to close mobile drawer, profile menu, and modal drawers
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (profileOpen) setProfileOpen(false);
         else if (mobileOpen) setMobileOpen(false);

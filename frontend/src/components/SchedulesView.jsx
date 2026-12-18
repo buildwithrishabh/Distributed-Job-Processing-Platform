@@ -230,8 +230,10 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
               </button>
             )}
             <button
+              type="button"
               className="icon-button bordered"
               onClick={() => load(false)}
+              disabled={loading}
               title="Refresh"
               aria-label="Refresh schedules"
             >
@@ -275,7 +277,16 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                     <tr
                       key={s.scheduleId}
                       className="clickable-row"
+                      tabIndex={0}
+                      aria-label={`Open schedule ${s.name || s.scheduleId}`}
                       onClick={() => onSelectSchedule(s.scheduleId)}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelectSchedule(s.scheduleId);
+                        }
+                      }}
                     >
                       <td>
                         <strong>{s.name}</strong>

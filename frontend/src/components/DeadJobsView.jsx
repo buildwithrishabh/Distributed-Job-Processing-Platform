@@ -81,8 +81,15 @@ export function DeadJobsView({ onSelectJob, notify }) {
           </div>
           <div className="toolbar-right">
             <span>{data ? `${data.total} dead jobs` : "Loading"}</span>
-            <button className="icon-button bordered" onClick={load} title="Refresh DLQ">
-              <RefreshCw size={14} />
+            <button
+              type="button"
+              className="icon-button bordered"
+              onClick={load}
+              disabled={loading}
+              title="Refresh DLQ"
+              aria-label="Refresh dead letter queue"
+            >
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
             </button>
           </div>
         </div>

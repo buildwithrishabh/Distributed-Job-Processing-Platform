@@ -275,7 +275,12 @@ export function FormSelect({
       if (!wrapRef.current?.contains(e.target)) setOpen(false);
     };
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        wrapRef.current?.querySelector(".form-select-trigger")?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);

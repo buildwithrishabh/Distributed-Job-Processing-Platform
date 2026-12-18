@@ -6441,3 +6441,30 @@ textarea:focus-visible {
     padding-right: 16px;
   }
 }
+
+.page-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Final Website-Wide Polish: Sticky Offset, Dropdown Dots & Support Badge */
+html {
+  scroll-padding-top: 84px;
+}
+
+.status-indicator-dot.dot-completed { background: #34d399; }
+.status-indicator-dot.dot-processing { background: #38bdf8; }
+.status-indicator-dot.dot-retrying { background: #fbbf24; }
+.status-indicator-dot.dot-failed,
+.status-indicator-dot.dot-dead { background: #f87171; }
+.status-indicator-dot.dot-cancelled { background: #71717a; }
+.status-indicator-dot.dot-pending,
+.status-indicator-dot.dot-all { background: #a1a1aa; }
+
+.support-hero-badge {
+  border-color: rgba(52, 211, 153, 0.24);
+  background: rgba(16, 185, 129, 0.06);
+  color: #a7f3d0;
+}

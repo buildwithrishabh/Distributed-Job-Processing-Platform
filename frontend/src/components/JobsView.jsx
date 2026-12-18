@@ -167,12 +167,14 @@ export function JobsView({ onSelectJob, onCreate, notify }) {
               </button>
             )}
             <button
+              type="button"
               className="icon-button bordered"
               onClick={load}
+              disabled={loading}
               title="Refresh"
               aria-label="Refresh jobs"
             >
-              <RefreshCw size={14} />
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
             </button>
           </div>
         </div>

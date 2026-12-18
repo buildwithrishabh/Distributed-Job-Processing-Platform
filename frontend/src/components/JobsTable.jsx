@@ -49,8 +49,10 @@ export function Pagination({ page, pages, total, limit, onChange }) {
       </span>
       <div>
         <button
+          type="button"
           className="icon-button bordered"
           disabled={page <= 1}
+          aria-label="Previous page"
           onClick={() => onChange(page - 1)}
         >
           <ArrowLeft size={14} />
@@ -59,8 +61,10 @@ export function Pagination({ page, pages, total, limit, onChange }) {
           Page <b>{page}</b> of {pages}
         </span>
         <button
+          type="button"
           className="icon-button bordered"
           disabled={page >= pages}
+          aria-label="Next page"
           onClick={() => onChange(page + 1)}
         >
           <ArrowRight size={14} />

@@ -78,13 +78,13 @@ export function OverviewView({ onNavigate, onCreate, onCreateSchedule, onSelectJ
         title="Dashboard"
         description="A live view of your distributed background job queue."
         action={
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="page-actions-row">
             {onCreateSchedule && (
-              <button className="button secondary" onClick={onCreateSchedule}>
+              <button type="button" className="button secondary" onClick={onCreateSchedule}>
                 <Plus size={16} /> New schedule
               </button>
             )}
-            <button className="button primary" onClick={onCreate}>
+            <button type="button" className="button primary" onClick={onCreate}>
               <Plus size={16} /> Create job
             </button>
           </div>
@@ -153,7 +153,11 @@ export function OverviewView({ onNavigate, onCreate, onCreateSchedule, onSelectJ
           <div className="queue-bottom">
             <span>Cluster status</span>
             <span className="health-pill">
-              <span className="live-dot" />
+              <span
+                className={`live-dot ${
+                  data?.workers?.activeWorkerCount ? "connected" : "disconnected"
+                }`}
+              />
               {data?.workers?.activeWorkerCount ? "Workers active" : "No active workers"}
             </span>
           </div>
