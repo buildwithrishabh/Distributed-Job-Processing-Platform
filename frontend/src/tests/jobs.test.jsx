@@ -189,4 +189,65 @@ describe("Frontend: Job Creation, Listing, Details & DLQ", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: /try again/i }));
     expect((await screen.findAllByText(/your dead letter queue is empty/i)).length).toBeGreaterThan(0);
   });
+
+  it("JobsView: updates job status in real time when socket emits job:updated", async () => {
+    api.jobs.mockResolvedValueOnce({
+      jobs: [
+        {
+          jobId: "job_live_1",
+          type: "email",
+          status: "PENDING",
+          payload: { to: "live@example.com", subject: "Live" },
+          attempts: 0,
+          maxAttempts: 3,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      total: 1,
+      limit: 10,
+    });
+
+    render(<JobsView onSelectJob={vi.fn()} onCreate={vi.fn()} notify={vi.fn()} />);
+
+    expect((await screen.findAllByText("PENDING")).length).toBeGreaterThan(0);
+
+    act(() => {
+      socketHandlers["job:updated"]?.({
+        jobId: "job_live_1",
+        status: "COMPLETED",
+        attempts: 1,
+      });
+    });
+
+    expect((await screen.findAllByText("COMPLETED")).length).toBeGreaterThan(0);
+  });
+
+  it("DeadJobsView: reloads DLQ when socket emits job:updated with DEAD status", async () => {
+    api.deadJobs
+      .mockResolvedValueOnce({ jobs: [], total: 0, limit: 10 })
+      .mockResolvedValueOnce({
+        jobs: [
+          {
+            jobId: "job_dlq_new",
+            type: "email",
+            status: "DEAD",
+            attempts: 3,
+            maxAttempts: 3,
+            error: { message: "SMTP failed" },
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        limit: 10,
+      });
+
+    render(<DeadJobsView onSelectJob={vi.fn()} notify={vi.fn()} />);
+    expect((await screen.findAllByText(/your dead letter queue is empty/i)).length).toBeGreaterThan(0);
+
+    act(() => {
+      socketHandlers["job:updated"]?.({ jobId: "job_dlq_new", status: "DEAD" });
+    });
+
+    expect((await screen.findAllByText("job_dlq_new")).length).toBeGreaterThan(0);
+  });
 });

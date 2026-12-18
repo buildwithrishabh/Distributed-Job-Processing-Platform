@@ -157,5 +157,48 @@ describe("Socket Server Lifecycle: initSocketIO, getIO, closeSocketIO", () => {
     expect(mockServerInstance.close).toHaveBeenCalledTimes(1);
     expect(() => getIO()).toThrow("Socket.io has not been initialized!");
   });
+
+  it("should validate Socket.IO CORS origins: strip trailing slash, allow dev localhost, and block unknown prod origins", () => {
+    const envModule = require("../../../src/config/env");
+    const origClientUrl = envModule.CLIENT_URL;
+    const origNodeEnv = envModule.NODE_ENV;
+
+    try {
+      envModule.CLIENT_URL = "https://distributed-job-processing-platform.vercel.app/, https://admin.example.com/";
+      envModule.NODE_ENV = "production";
+
+      initSocketIO({});
+      const serverOptions = MockServerClass.mock.calls.at(-1)[1];
+      const originFn = serverOptions.cors.origin;
+      expect(typeof originFn).toBe("function");
+
+      // Matches configured origin even without trailing slash
+      const cbAllowed = vi.fn();
+      originFn("https://distributed-job-processing-platform.vercel.app", cbAllowed);
+      expect(cbAllowed).toHaveBeenCalledWith(null, true);
+
+      // Matches second comma-separated origin
+      const cbSecond = vi.fn();
+      originFn("https://admin.example.com", cbSecond);
+      expect(cbSecond).toHaveBeenCalledWith(null, true);
+
+      // Blocks unknown origin in production
+      const cbBlocked = vi.fn();
+      originFn("https://evil.example.com", cbBlocked);
+      expect(cbBlocked.mock.calls[0][0]).toBeInstanceOf(Error);
+      expect(cbBlocked.mock.calls[0][0].message).toContain("Socket.IO CORS blocked");
+
+      // Allows localhost in non-production even when CLIENT_URL is set to prod URL
+      envModule.NODE_ENV = "development";
+      initSocketIO({});
+      const devOriginFn = MockServerClass.mock.calls.at(-1)[1].cors.origin;
+      const cbDev = vi.fn();
+      devOriginFn("http://localhost:5173", cbDev);
+      expect(cbDev).toHaveBeenCalledWith(null, true);
+    } finally {
+      envModule.CLIENT_URL = origClientUrl;
+      envModule.NODE_ENV = origNodeEnv;
+    }
+  });
 });
 

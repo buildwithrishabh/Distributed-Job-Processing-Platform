@@ -9,6 +9,22 @@ const logger = require("../utils/logger");
 
 let io = null;
 
+const createSocketCorsOrigin = () => {
+  const clientUrls = (env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((u) => u.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+
+  return (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const cleanOrigin = origin.replace(/\/$/, "");
+    if (clientUrls.includes(cleanOrigin) || env.NODE_ENV !== "production") {
+      return callback(null, true);
+    }
+    return callback(new Error(`Socket.IO CORS blocked for origin: ${origin}`));
+  };
+};
+
 const initSocketIO = (httpServer) => {
   // 1. Create dedicated pub and sub duplicate clients for the redis adapter
   const pubClient = redisClient.duplicate();
@@ -23,7 +39,7 @@ const initSocketIO = (httpServer) => {
 
   io = new Server(httpServer, {
     cors: {
-      origin: env.CLIENT_URL || "http://localhost:5173",
+      origin: createSocketCorsOrigin(),
       credentials: true,
     },
     adapter: createAdapter(pubClient, subClient),

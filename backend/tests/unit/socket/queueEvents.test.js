@@ -222,6 +222,66 @@ describe("Socket Listeners: startQueueEventListener", () => {
         reason: "Connection refused",
       });
     });
+
+    it("should resolve RETRYING when DB status is still PROCESSING and attempts < maxAttempts", async () => {
+      startQueueEventListener(io);
+
+      mockJobModel.findOne.mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          userId: "user-789",
+          status: "PROCESSING",
+          attempts: 1,
+          maxAttempts: 3,
+        }),
+      });
+
+      await registeredListeners["failed"]({
+        jobId: "job-retry-race",
+        failedReason: "Temporary timeout",
+      });
+
+      expect(roomEmitters["user:user-789"].emit).toHaveBeenCalledWith("job:updated", {
+        jobId: "job-retry-race",
+        status: "RETRYING",
+        attempts: 1,
+        error: "Temporary timeout",
+      });
+      expect(roomEmitters["job:job-retry-race"].emit).toHaveBeenCalledWith("job:failed", {
+        jobId: "job-retry-race",
+        status: "RETRYING",
+        reason: "Temporary timeout",
+      });
+    });
+
+    it("should resolve DEAD when DB status is still PROCESSING and attempts >= maxAttempts", async () => {
+      startQueueEventListener(io);
+
+      mockJobModel.findOne.mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          userId: "user-789",
+          status: "PROCESSING",
+          attempts: 3,
+          maxAttempts: 3,
+        }),
+      });
+
+      await registeredListeners["failed"]({
+        jobId: "job-dead-race",
+        failedReason: "Max retries exceeded",
+      });
+
+      expect(roomEmitters["user:user-789"].emit).toHaveBeenCalledWith("job:updated", {
+        jobId: "job-dead-race",
+        status: "DEAD",
+        attempts: 3,
+        error: "Max retries exceeded",
+      });
+      expect(roomEmitters["job:job-dead-race"].emit).toHaveBeenCalledWith("job:failed", {
+        jobId: "job-dead-race",
+        status: "DEAD",
+        reason: "Max retries exceeded",
+      });
+    });
   });
 
   describe("cleanup", () => {

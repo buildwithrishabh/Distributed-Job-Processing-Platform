@@ -72,10 +72,19 @@ const startQueueEventListener = (io) => {
         return;
       }
 
+      // Avoid emitting stale "PROCESSING" status if BullMQ's failed event fires
+      // before worker.on("failed") finishes persisting RETRYING/DEAD to MongoDB.
+      const resolvedStatus =
+        dbJob.status && !["PENDING", "PROCESSING"].includes(dbJob.status)
+          ? dbJob.status
+          : dbJob.attempts >= (dbJob.maxAttempts || 3)
+            ? "DEAD"
+            : "RETRYING";
+
       if (dbJob.userId) {
         io.to(`user:${dbJob.userId}`).emit("job:updated", {
           jobId,
-          status: dbJob.status || "FAILED",
+          status: resolvedStatus,
           attempts: dbJob.attempts,
           error: failedReason,
         });
@@ -84,7 +93,7 @@ const startQueueEventListener = (io) => {
       // Emit only when the database job exists
       io.to(`job:${jobId}`).emit("job:failed", {
         jobId,
-        status: dbJob.status || "FAILED",
+        status: resolvedStatus,
         reason: failedReason,
       });
     } catch (err) {
