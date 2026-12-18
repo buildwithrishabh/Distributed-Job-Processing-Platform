@@ -27,9 +27,21 @@ exports.register = async (req, res, next) => {
     const { name, email, password } = req.body;
 
     // Check fields
-    if (!name || !email || !password) {
+    if (!name || !email || !password || typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({
         message: "Please fill all fields",
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({
+        message: "Please provide a valid email address",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters",
       });
     }
 
@@ -70,6 +82,12 @@ exports.register = async (req, res, next) => {
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
+
+    if (!email || !password || typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
 
     // Check user (explicitly select password field as it has select: false in schema)
     const user = await User.findOne({ email }).select("+password");

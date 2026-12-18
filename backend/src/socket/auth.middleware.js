@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const { ACCESS_TOKEN_SECRET } = require("../config/env");
+const { ACCESS_TOKEN_SECRET, JWT_SECRET } = require("../config/env");
 const User = require("../models/user");
 
 const socketAuthMiddleware = async (socket, next) => {
@@ -23,7 +23,8 @@ const socketAuthMiddleware = async (socket, next) => {
       return next(new Error("Access token missing"));
     }
 
-    const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET);
+    const secret = process.env.JWT_ACCESS_SECRET || ACCESS_TOKEN_SECRET || JWT_SECRET;
+    const decoded = jwt.verify(token, secret);
 
     const user = await User.findById(decoded.id).select("_id email name");
 

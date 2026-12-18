@@ -1,5 +1,5 @@
 const Job = require("../models/job");
-const { addJobToQueue } = require("../queues/job.queue");
+const { addJobToQueue, jobQueue } = require("../queues/job.queue");
 const { JOB_STATUS } = require("../config/constant");
 const { saveIdempotencyKey } = require("../middleware/idempotency");
 const redisClient = require("../config/redis");
@@ -128,6 +128,17 @@ const cancelJobService = async (jobId, userId) => {
   job.error = { message: "Cancelled by user request", failedAt: new Date() };
   job.failedAt = new Date();
   await job.save();
+
+  if (jobQueue && typeof jobQueue.getJob === "function") {
+    try {
+      const bullJob = await jobQueue.getJob(jobId);
+      if (bullJob) {
+        await bullJob.remove();
+      }
+    } catch (err) {
+      logger.warn({ err, jobId }, `[Queue] Could not remove cancelled job ${jobId} from BullMQ`);
+    }
+  }
 
   return job;
 };

@@ -127,6 +127,7 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
     try {
       await api.cancelJob(id);
       notify("Job cancelled.");
+      api.job(id).then(setJob).catch(() => {});
       onChanged();
     } catch (e) {
       setError(errorText(e));
@@ -140,6 +141,7 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
     try {
       await api.retryJob(id);
       notify("Job re-queued for processing.");
+      api.job(id).then(setJob).catch(() => {});
       onChanged();
     } catch (e) {
       setError(errorText(e));

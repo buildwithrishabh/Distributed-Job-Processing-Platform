@@ -135,34 +135,41 @@ const createJobWorker = (workerId, concurrency = 5) => {
       `[${workerId}] Job ${jobId} failed (Attempt ${attemptsMade}/${maxAttempts}). Status: ${newStatus}`,
     );
 
-    const updatedJob = await Job.findOneAndUpdate(
-      {
-        jobId,
-        status: { $nin: [JOB_STATUS.COMPLETED, JOB_STATUS.CANCELLED] },
-      },
-      {
-        status: newStatus,
-        failedAt: new Date(),
-        error: {
-          message: err.message,
-          stack: err.stack,
-          failedAt: new Date(),
+    try {
+      const updatedJob = await Job.findOneAndUpdate(
+        {
+          jobId,
+          status: { $nin: [JOB_STATUS.COMPLETED, JOB_STATUS.CANCELLED] },
         },
-      },
-      { new: true },
-    );
+        {
+          status: newStatus,
+          failedAt: new Date(),
+          error: {
+            message: err.message,
+            stack: err.stack,
+            failedAt: new Date(),
+          },
+        },
+        { new: true },
+      );
 
-    if (isDead && updatedJob?.scheduleId) {
-      await Promise.all([
-        scheduleExecution.findOneAndUpdate(
-          { jobId },
-          { status: "FAILED", error: err.message },
-        ),
-        schedule.findOneAndUpdate(
-          { scheduleId: updatedJob.scheduleId },
-          { $inc: { failureCount: 1 } },
-        ),
-      ]);
+      if (isDead && updatedJob?.scheduleId) {
+        await Promise.all([
+          scheduleExecution.findOneAndUpdate(
+            { jobId },
+            { status: "FAILED", error: err.message },
+          ),
+          schedule.findOneAndUpdate(
+            { scheduleId: updatedJob.scheduleId },
+            { $inc: { failureCount: 1 } },
+          ),
+        ]);
+      }
+    } catch (dbErr) {
+      logger.error(
+        { workerId, jobId, err: dbErr },
+        `[${workerId}] Failed to persist job failure state for ${jobId}: ${dbErr.message}`,
+      );
     }
   });
 
