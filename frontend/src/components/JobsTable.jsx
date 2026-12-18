@@ -189,12 +189,19 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
                 </div>
                 <Status value={job.status} />
               </div>
-              <div className="mobile-card-meta">
-                <span>
-                  Attempts: <b className="mono">{job.attempts || 0}/{job.maxAttempts || 3}</b>
-                </span>
-                <span>Priority: <b className="mono">{job.priority ?? 0}</b></span>
-                <span>{fmtDate(job.createdAt)}</span>
+              <div className="mobile-card-kv">
+                <div className="mobile-kv-item">
+                  <span>ATTEMPTS</span>
+                  <strong className="mono">{job.attempts || 0} / {job.maxAttempts || 3}</strong>
+                </div>
+                <div className="mobile-kv-item">
+                  <span>PRIORITY</span>
+                  <strong className="mono">{job.priority ?? 0}</strong>
+                </div>
+                <div className="mobile-kv-item mobile-kv-wide">
+                  <span>CREATED</span>
+                  <strong>{fmtDate(job.createdAt)}</strong>
+                </div>
               </div>
               {action && (
                 <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>

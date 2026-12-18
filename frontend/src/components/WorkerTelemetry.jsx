@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  Check,
+  Copy,
   Cpu,
   RefreshCw,
 } from "lucide-react";
@@ -21,6 +23,17 @@ const formatUptime = (seconds = 0) => {
 export function WorkerTelemetry() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [copiedId, setCopiedId] = useState("");
+
+  const copyWorkerId = async (workerId) => {
+    try {
+      await navigator.clipboard?.writeText(workerId);
+      setCopiedId(workerId);
+      setTimeout(() => setCopiedId((prev) => (prev === workerId ? "" : prev)), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   const load = useCallback(
     () =>
@@ -140,24 +153,42 @@ export function WorkerTelemetry() {
               />
             ) : (
               data.workers.map((worker) => (
-                <div key={worker.workerId} className="mobile-data-card">
+                <div key={worker.workerId} className="mobile-data-card mobile-worker-card">
                   <div className="mobile-card-top">
-                    <div className="mobile-card-id">
-                      <strong className="mono">{worker.workerId}</strong>
-                      <span className="type-tag">PID {worker.pid}</span>
+                    <div className="mobile-card-id mobile-worker-id-wrap">
+                      <strong className="mono mobile-worker-id" title={worker.workerId}>
+                        {worker.workerId}
+                      </strong>
+                      <button
+                        type="button"
+                        className="drawer-copy-pill mono"
+                        aria-label={`Copy worker ID ${worker.workerId}`}
+                        onClick={() => copyWorkerId(worker.workerId)}
+                      >
+                        {copiedId === worker.workerId ? <Check size={11} /> : <Copy size={11} />}
+                      </button>
                     </div>
                     <Status value={worker.health} />
                   </div>
-                  <div className="mobile-card-meta">
-                    <span>Status: <b>{worker.status}</b></span>
-                    <span>Uptime: <b className="mono">{formatUptime(worker.uptime)}</b></span>
-                    <span>
-                      Memory:{" "}
-                      <b className="mono">
+                  <div className="mobile-card-kv">
+                    <div className="mobile-kv-item">
+                      <span>STATUS</span>
+                      <strong>{worker.status}</strong>
+                    </div>
+                    <div className="mobile-kv-item">
+                      <span>UPTIME</span>
+                      <strong className="mono">{formatUptime(worker.uptime)}</strong>
+                    </div>
+                    <div className="mobile-kv-item">
+                      <span>MEMORY</span>
+                      <strong className="mono">
                         {Math.round((worker.memoryUsage?.rss || 0) / 1024 / 1024)} MB
-                      </b>
-                    </span>
-                    <span>Last seen: <b className="mono">{worker.secondsSinceLastSeen}s ago</b></span>
+                      </strong>
+                    </div>
+                    <div className="mobile-kv-item">
+                      <span>LAST SEEN</span>
+                      <strong className="mono">{worker.secondsSinceLastSeen}s ago</strong>
+                    </div>
                   </div>
                 </div>
               ))

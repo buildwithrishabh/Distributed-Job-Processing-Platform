@@ -396,7 +396,7 @@ export function HomePage({ onNavigateAuth }) {
             </button>
             <button
               type="button"
-              className="button primary"
+              className="button primary home-nav-getstarted"
               onClick={() => handleNavClick("register")}
             >
               Get started <ArrowRight size={15} />
