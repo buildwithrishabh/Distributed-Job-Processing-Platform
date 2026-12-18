@@ -6,9 +6,12 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  EyeOff,
   LoaderCircle,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -29,9 +32,25 @@ import { ScheduleDetailModal } from "./components/ScheduleDetailModal";
 import { SocketProvider, useSocket } from "./context/SocketContext";
 import "./styles.css";
 
+const SIDEBAR_STORAGE_KEY = "queue:sidebar-state";
+
+function readInitialSidebarState() {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (saved === "expanded" || saved === "collapsed" || saved === "hidden") {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return "expanded";
+}
+
 function DashboardShell({ user, onSignOut }) {
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarState, setSidebarState] = useState(readInitialSidebarState);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const [detail, setDetail] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -40,6 +59,19 @@ function DashboardShell({ user, onSignOut }) {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const { socket, isConnected, connectionError } = useSocket();
+
+  const updateSidebarState = useCallback((nextState) => {
+    setSidebarState(nextState);
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, nextState);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleCollapseSidebar = () => {
+    updateSidebarState(sidebarState === "collapsed" ? "expanded" : "collapsed");
+  };
 
   const notify = useCallback((message, kind = "success") => {
     setNotice({ message, kind });
@@ -57,11 +89,12 @@ function DashboardShell({ user, onSignOut }) {
     };
   }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
 
-  // Global ESC key listener to close mobile drawer and modal drawers
+  // Global ESC key listener to close mobile drawer, profile menu, and modal drawers
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        if (mobileOpen) setMobileOpen(false);
+        if (profileOpen) setProfileOpen(false);
+        else if (mobileOpen) setMobileOpen(false);
         else if (createOpen) setCreateOpen(false);
         else if (createScheduleOpen) setCreateScheduleOpen(false);
         else if (detail) setDetail(null);
@@ -70,7 +103,19 @@ function DashboardShell({ user, onSignOut }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
+  }, [profileOpen, mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
+
+  // Close profile menu when clicking outside
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".user-menu-wrap")) {
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handleClickOutside);
+    return () => window.removeEventListener("mousedown", handleClickOutside);
+  }, [profileOpen]);
 
   // Global background notifications for terminal job events.
   // Fix #6: skip the toast if the detail modal is already open for that job —
@@ -97,27 +142,60 @@ function DashboardShell({ user, onSignOut }) {
 
   const current = nav.find((item) => item.id === page);
   const pageTitle = page === "docs" ? "Help & support" : current?.label;
+  const isCollapsed = sidebarState === "collapsed";
+  const isHidden = sidebarState === "hidden";
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell sidebar-${sidebarState}`}>
       <div className="home-ambient" aria-hidden="true" />
-      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+      <aside
+        className={`sidebar ${mobileOpen ? "open" : ""} ${isCollapsed ? "is-collapsed" : ""} ${
+          isHidden ? "is-hidden" : ""
+        }`}
+        aria-hidden={isHidden && !mobileOpen ? true : undefined}
+      >
         <div className="brand">
           <div className="brand-mark">Q</div>
-          <span>
+          <span className="brand-label">
             queue<span className="brand-dot">.</span>
           </span>
-          <button
-            type="button"
-            className="icon-button mobile-close"
-            aria-label="Close navigation"
-            onClick={() => setMobileOpen(false)}
-          >
-            <X size={17} />
-          </button>
+          <div className="brand-controls">
+            <button
+              type="button"
+              className="icon-button sidebar-collapse-btn"
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleCollapseSidebar}
+            >
+              {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
+            {!isCollapsed && (
+              <button
+                type="button"
+                className="icon-button sidebar-hide-btn"
+                aria-label="Hide sidebar"
+                title="Hide sidebar"
+                onClick={() => updateSidebarState("hidden")}
+              >
+                <EyeOff size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-button mobile-close"
+              aria-label="Close navigation"
+              onClick={() => setMobileOpen(false)}
+            >
+              <X size={17} />
+            </button>
+          </div>
         </div>
 
-        <div className="workspace">
+        <div
+          className="workspace"
+          title={isCollapsed ? `${user.name || "Workspace"} · Personal workspace` : undefined}
+          data-tooltip={isCollapsed ? `${user.name || "Workspace"}` : undefined}
+        >
           <div className="workspace-icon">
             {user.name?.slice(0, 1)?.toUpperCase() || "W"}
           </div>
@@ -125,22 +203,26 @@ function DashboardShell({ user, onSignOut }) {
             <strong>{user.name || "Workspace"}</strong>
             <span>Personal workspace</span>
           </div>
-          <ChevronDown size={14} className="muted" />
+          <ChevronDown size={14} className="muted workspace-chevron" />
         </div>
 
         <div className="nav-caption">PLATFORM</div>
-        <nav>
+        <nav aria-label="Main navigation">
           {nav.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              type="button"
               className={`nav-link ${page === id ? "selected" : ""}`}
+              aria-label={label}
+              title={isCollapsed ? label : undefined}
+              data-tooltip={isCollapsed ? label : undefined}
               onClick={() => {
                 setPage(id);
                 setMobileOpen(false);
               }}
             >
-              <Icon size={16} strokeWidth={1.8} />
-              <span>{label}</span>
+              <Icon size={16} strokeWidth={1.85} />
+              <span className="nav-label">{label}</span>
             </button>
           ))}
         </nav>
@@ -148,6 +230,15 @@ function DashboardShell({ user, onSignOut }) {
         <div className="sidebar-bottom">
           <div
             className="api-chip"
+            data-tooltip={
+              isCollapsed
+                ? isConnected
+                  ? "Live (WebSocket)"
+                  : connectionError === "auth"
+                  ? "Auth Error"
+                  : "Connecting..."
+                : undefined
+            }
             title={
               isConnected
                 ? "Real-time WebSocket connected"
@@ -157,29 +248,43 @@ function DashboardShell({ user, onSignOut }) {
             }
           >
             <span className={`live-dot ${isConnected ? "connected" : "disconnected"}`} />
-            {isConnected ? "Live (WebSocket)" : connectionError === "auth" ? "Auth Error" : "Connecting..."}{" "}
+            <span className="api-chip-label">
+              {isConnected ? "Live (WebSocket)" : connectionError === "auth" ? "Auth Error" : "Connecting..."}
+            </span>
             <span className="api-chip-right">v1</span>
           </div>
+
           <button
+            type="button"
             className={`nav-link ${page === "docs" ? "selected" : ""}`}
+            aria-label="Help & support"
+            title={isCollapsed ? "Help & support" : undefined}
+            data-tooltip={isCollapsed ? "Help & support" : undefined}
             onClick={() => {
               setPage("docs");
               setMobileOpen(false);
             }}
           >
             <CircleHelp size={16} />
-            <span>Help &amp; support</span>
+            <span className="nav-label">Help &amp; support</span>
             <BookOpen size={13} className="nav-end" />
           </button>
+
           <div className="account">
-            <div className="avatar">
+            <div className="avatar" title={isCollapsed ? `${user.name} (${user.email})` : undefined}>
               {user.name?.slice(0, 1)?.toUpperCase()}
             </div>
             <div className="account-copy">
               <strong>{user.name}</strong>
               <span>{user.email}</span>
             </div>
-            <button title="Sign out" className="icon-button" onClick={onSignOut}>
+            <button
+              type="button"
+              title="Sign out"
+              aria-label="Sign out"
+              className="icon-button account-signout"
+              onClick={onSignOut}
+            >
               <LogOut size={16} />
             </button>
           </div>
@@ -188,6 +293,7 @@ function DashboardShell({ user, onSignOut }) {
 
       {mobileOpen && (
         <button
+          type="button"
           aria-label="Close navigation"
           className="scrim"
           onClick={() => setMobileOpen(false)}
@@ -196,16 +302,31 @@ function DashboardShell({ user, onSignOut }) {
 
       <main className="main">
         <header className="topbar">
-          <button
-            className="icon-button mobile-menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={18} />
-          </button>
-          <div className="breadcrumbs">
-            <span>Workspace</span>
-            <span className="crumb-slash">/</span>
-            <strong>{pageTitle}</strong>
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="icon-button mobile-menu"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={18} />
+            </button>
+            {isHidden && (
+              <button
+                type="button"
+                className="icon-button bordered desktop-sidebar-reopen"
+                aria-label="Show sidebar"
+                title="Show sidebar"
+                onClick={() => updateSidebarState("expanded")}
+              >
+                <PanelLeftOpen size={16} />
+              </button>
+            )}
+            <div className="breadcrumbs">
+              <span>Workspace</span>
+              <span className="crumb-slash">/</span>
+              <strong>{pageTitle}</strong>
+            </div>
           </div>
           <div className="top-actions">
             <span
@@ -223,15 +344,58 @@ function DashboardShell({ user, onSignOut }) {
             </span>
             <span className="top-separator" />
             <button
-              className="icon-button"
+              type="button"
+              className="icon-button bordered"
               title="Refresh data"
+              aria-label="Refresh data"
               onClick={() => setRefreshKey((v) => v + 1)}
             >
               <RefreshCw size={15} />
             </button>
-            <span className="user-mini" aria-label={`${user.name} account`}>
-              {user.name?.slice(0, 1)?.toUpperCase()}
-            </span>
+            <div className="user-menu-wrap">
+              <button
+                type="button"
+                className="user-mini"
+                aria-label={`${user.name} account menu`}
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen((v) => !v)}
+              >
+                {user.name?.slice(0, 1)?.toUpperCase()}
+              </button>
+              {profileOpen && (
+                <div className="user-menu-popover" role="menu">
+                  <div className="user-menu-header">
+                    <strong>{user.name}</strong>
+                    <span>{user.email}</span>
+                  </div>
+                  <div className="user-menu-divider" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-menu-item"
+                    onClick={() => {
+                      setPage("docs");
+                      setProfileOpen(false);
+                    }}
+                  >
+                    <CircleHelp size={14} />
+                    <span>Help &amp; support</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-menu-item is-danger"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onSignOut();
+                    }}
+                  >
+                    <LogOut size={14} />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
