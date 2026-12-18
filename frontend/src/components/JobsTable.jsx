@@ -76,84 +76,136 @@ export function Pagination({ page, pages, total, limit, onChange }) {
 
 export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, action }) {
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>JOB</th>
-            <th>TYPE</th>
-            <th>STATUS</th>
-            <th>ATTEMPTS</th>
-            <th>CREATED</th>
-            <th>{action ? "ACTION" : "PRIORITY"}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {loading ? (
+    <>
+      <div className="table-wrap desktop-table-view">
+        <table>
+          <thead>
             <tr>
-              <td colSpan="6">
-                <LoadingRows />
-              </td>
+              <th>JOB</th>
+              <th>TYPE</th>
+              <th>STATUS</th>
+              <th>ATTEMPTS</th>
+              <th>CREATED</th>
+              <th>{action ? "ACTION" : "PRIORITY"}</th>
             </tr>
-          ) : !jobs?.length ? (
-            <tr>
-              <td colSpan="6">
-                <EmptyState
-                  title={empty}
-                  description={emptyDescription || "No jobs are available yet."}
-                  icon={Search}
-                />
-              </td>
-            </tr>
-          ) : (
-            jobs.map((job) => (
-              <tr
-                key={job.jobId}
-                className="clickable-row"
-                tabIndex={0}
-                aria-label={`Open job ${job.jobId}`}
-                onClick={() => onSelect(job.jobId)}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onSelect(job.jobId);
-                  }
-                }}
-              >
-                <td>
-                  <div className="job-id">
-                    <span className="job-icon">
-                      {job.type === "email" ? "@" : "J"}
-                    </span>
-                    <div>
-                      <strong>{shortId(job.jobId)}</strong>
-                      <small>{job.jobId}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span className="type-tag">{job.type}</span>
-                </td>
-                <td>
-                  <Status value={job.status} />
-                </td>
-                <td>
-                  <span className="attempts">
-                    {job.attempts || 0}
-                    <span> / {job.maxAttempts || 3}</span>
-                  </span>
-                </td>
-                <td>{fmtDate(job.createdAt)}</td>
-                <td>
-                  {action ? action(job) : <span className="priority">{job.priority ?? 0}</span>}
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan="6">
+                  <LoadingRows />
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+            ) : !jobs?.length ? (
+              <tr>
+                <td colSpan="6">
+                  <EmptyState
+                    title={empty}
+                    description={emptyDescription || "No jobs are available yet."}
+                    icon={Search}
+                  />
+                </td>
+              </tr>
+            ) : (
+              jobs.map((job) => (
+                <tr
+                  key={job.jobId}
+                  className="clickable-row"
+                  tabIndex={0}
+                  aria-label={`Open job ${job.jobId}`}
+                  onClick={() => onSelect(job.jobId)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSelect(job.jobId);
+                    }
+                  }}
+                >
+                  <td>
+                    <div className="job-id">
+                      <span className="job-icon">
+                        {job.type === "email" ? "@" : "J"}
+                      </span>
+                      <div>
+                        <strong>{shortId(job.jobId)}</strong>
+                        <small>{job.jobId}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="type-tag">{job.type}</span>
+                  </td>
+                  <td>
+                    <Status value={job.status} />
+                  </td>
+                  <td>
+                    <span className="attempts">
+                      {job.attempts || 0}
+                      <span> / {job.maxAttempts || 3}</span>
+                    </span>
+                  </td>
+                  <td>{fmtDate(job.createdAt)}</td>
+                  <td>
+                    {action ? action(job) : <span className="priority">{job.priority ?? 0}</span>}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mobile-card-list">
+        {loading ? (
+          <LoadingRows />
+        ) : !jobs?.length ? (
+          <EmptyState
+            title={empty}
+            description={emptyDescription || "No jobs are available yet."}
+            icon={Search}
+          />
+        ) : (
+          jobs.map((job) => (
+            <div
+              key={job.jobId}
+              className="mobile-data-card"
+              role="button"
+              tabIndex={0}
+              aria-label={`Open job ${job.jobId}`}
+              onClick={() => onSelect(job.jobId)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(job.jobId);
+                }
+              }}
+            >
+              <div className="mobile-card-top">
+                <div className="mobile-card-id">
+                  <strong className="mono">{shortId(job.jobId)}</strong>
+                  <span className="type-tag">{job.type}</span>
+                </div>
+                <Status value={job.status} />
+              </div>
+              <div className="mobile-card-meta">
+                <span>
+                  Attempts: <b className="mono">{job.attempts || 0}/{job.maxAttempts || 3}</b>
+                </span>
+                <span>Priority: <b className="mono">{job.priority ?? 0}</b></span>
+                <span>{fmtDate(job.createdAt)}</span>
+              </div>
+              {action && (
+                <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                  {action(job)}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </>
   );
 }
 

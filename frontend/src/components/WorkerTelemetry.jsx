@@ -67,7 +67,7 @@ export function WorkerTelemetry() {
               <span className="live-dot" /> Auto-sync · 15s
             </span>
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap desktop-table-view">
             <table>
               <thead>
                 <tr>
@@ -127,6 +127,41 @@ export function WorkerTelemetry() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div className="mobile-card-list">
+            {!data ? (
+              <LoadingRows />
+            ) : !data.workers?.length ? (
+              <EmptyState
+                title="No active workers"
+                description="Workers appear here when their Redis heartbeat ping is active."
+                icon={Cpu}
+              />
+            ) : (
+              data.workers.map((worker) => (
+                <div key={worker.workerId} className="mobile-data-card">
+                  <div className="mobile-card-top">
+                    <div className="mobile-card-id">
+                      <strong className="mono">{worker.workerId}</strong>
+                      <span className="type-tag">PID {worker.pid}</span>
+                    </div>
+                    <Status value={worker.health} />
+                  </div>
+                  <div className="mobile-card-meta">
+                    <span>Status: <b>{worker.status}</b></span>
+                    <span>Uptime: <b className="mono">{formatUptime(worker.uptime)}</b></span>
+                    <span>
+                      Memory:{" "}
+                      <b className="mono">
+                        {Math.round((worker.memoryUsage?.rss || 0) / 1024 / 1024)} MB
+                      </b>
+                    </span>
+                    <span>Last seen: <b className="mono">{worker.secondsSinceLastSeen}s ago</b></span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
       )}

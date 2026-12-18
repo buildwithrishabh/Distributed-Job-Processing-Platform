@@ -257,149 +257,243 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             }
           />
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Schedule</th>
-                  <th>Timing</th>
-                  <th>Status</th>
-                  <th>Next Run</th>
-                  <th>Last Run</th>
-                  <th>Runs</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((s) => {
-                  const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt, now) : "";
-                  return (
-                    <tr
-                      key={s.scheduleId}
-                      className="clickable-row"
-                      tabIndex={0}
-                      aria-label={`Open schedule ${s.name || s.scheduleId}`}
-                      onClick={() => onSelectSchedule(s.scheduleId)}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onSelectSchedule(s.scheduleId);
-                        }
-                      }}
-                    >
-                      <td>
-                        <strong>{s.name}</strong>
-                        <div className="muted mono" style={{ fontSize: "12px" }}>
-                          {shortId(s.scheduleId)}
-                          {s.payload?.to ? ` · ${s.payload.to}` : ""}
-                        </div>
-                      </td>
-                      <td>
-                        <div>
-                          <span className="priority">{s.scheduleType}</span>{" "}
-                          <span className="mono" style={{ fontSize: "12px" }}>
-                            {s.scheduleType === "RECURRING"
-                              ? s.cronExpression
-                              : fmtDate(s.runAt)}
-                          </span>
-                        </div>
-                        <div className="muted" style={{ fontSize: "12px" }}>
-                          {s.timezone || "UTC"} · {s.misfirePolicy || "SKIP"}
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`status status-${statusKind(s.status)}`}>
-                          <i />
-                          {s.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div>{fmtDate(s.nextRunAt)}</div>
-                        {rel && (
-                          <div
-                            className="muted"
-                            style={{ fontSize: "11px", display: "flex", alignItems: "center", gap: 4 }}
-                          >
-                            <Clock3 size={10} /> {rel}
+          <>
+            <div className="table-wrap desktop-table-view">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Schedule</th>
+                    <th>Timing</th>
+                    <th>Status</th>
+                    <th>Next Run</th>
+                    <th>Last Run</th>
+                    <th>Runs</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((s) => {
+                    const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt, now) : "";
+                    return (
+                      <tr
+                        key={s.scheduleId}
+                        className="clickable-row"
+                        tabIndex={0}
+                        aria-label={`Open schedule ${s.name || s.scheduleId}`}
+                        onClick={() => onSelectSchedule(s.scheduleId)}
+                        onKeyDown={(event) => {
+                          if (event.target !== event.currentTarget) return;
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onSelectSchedule(s.scheduleId);
+                          }
+                        }}
+                      >
+                        <td>
+                          <strong>{s.name}</strong>
+                          <div className="muted mono" style={{ fontSize: "12px" }}>
+                            {shortId(s.scheduleId)}
+                            {s.payload?.to ? ` · ${s.payload.to}` : ""}
                           </div>
-                        )}
-                      </td>
-                      <td>{fmtDate(s.lastRunAt)}</td>
-                      <td>
-                        <span>{s.runCount ?? 0}</span>
-                        {s.failureCount > 0 && (
-                          <span style={{ color: "var(--red-text)", marginLeft: 6, fontSize: "12px" }}>
-                            ({s.failureCount} err)
+                        </td>
+                        <td>
+                          <div>
+                            <span className="priority">{s.scheduleType}</span>{" "}
+                            <span className="mono" style={{ fontSize: "12px" }}>
+                              {s.scheduleType === "RECURRING"
+                                ? s.cronExpression
+                                : fmtDate(s.runAt)}
+                            </span>
+                          </div>
+                          <div className="muted" style={{ fontSize: "12px" }}>
+                            {s.timezone || "UTC"} · {s.misfirePolicy || "SKIP"}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`status status-${statusKind(s.status)}`}>
+                            <i />
+                            {s.status}
                           </span>
-                        )}
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", gap: 6 }}>
-                          {s.status === "ACTIVE" && (
-                            <button
-                              className="button small secondary"
-                              disabled={busyId === s.scheduleId}
-                              onClick={(e) =>
-                                runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
-                              }
+                        </td>
+                        <td>
+                          <div>{fmtDate(s.nextRunAt)}</div>
+                          {rel && (
+                            <div
+                              className="muted"
+                              style={{ fontSize: "11px", display: "flex", alignItems: "center", gap: 4 }}
                             >
-                              {busyId === s.scheduleId ? (
-                                <LoaderCircle size={12} className="spin" />
-                              ) : (
-                                <Pause size={12} />
-                              )}{" "}
-                              Pause
-                            </button>
+                              <Clock3 size={10} /> {rel}
+                            </div>
                           )}
-                          {s.status === "PAUSED" && (
-                            <button
-                              className="button small primary"
-                              disabled={busyId === s.scheduleId}
-                              onClick={(e) =>
-                                runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
-                              }
-                            >
-                              {busyId === s.scheduleId ? (
-                                <LoaderCircle size={12} className="spin" />
-                              ) : (
-                                <Play size={12} />
-                              )}{" "}
-                              Resume
-                            </button>
+                        </td>
+                        <td>{fmtDate(s.lastRunAt)}</td>
+                        <td>
+                          <span>{s.runCount ?? 0}</span>
+                          {s.failureCount > 0 && (
+                            <span style={{ color: "var(--red-text)", marginLeft: 6, fontSize: "12px" }}>
+                              ({s.failureCount} err)
+                            </span>
                           )}
-                          {["ACTIVE", "PAUSED"].includes(s.status) && (
-                            <button
-                              className="button small danger"
-                              disabled={busyId === s.scheduleId}
-                              title="Cancel schedule"
-                              aria-label="Cancel schedule"
-                              onClick={(e) =>
-                                runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
-                              }
-                            >
-                              <X size={12} />
-                            </button>
-                          )}
-                          {["COMPLETED", "CANCELLED"].includes(s.status) && (
-                            <button
-                              className="button small danger"
-                              disabled={busyId === s.scheduleId}
-                              onClick={(e) =>
-                                runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
-                              }
-                            >
-                              <Trash2 size={12} /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            {s.status === "ACTIVE" && (
+                              <button
+                                className="button small secondary"
+                                disabled={busyId === s.scheduleId}
+                                onClick={(e) =>
+                                  runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
+                                }
+                              >
+                                {busyId === s.scheduleId ? (
+                                  <LoaderCircle size={12} className="spin" />
+                                ) : (
+                                  <Pause size={12} />
+                                )}{" "}
+                                Pause
+                              </button>
+                            )}
+                            {s.status === "PAUSED" && (
+                              <button
+                                className="button small primary"
+                                disabled={busyId === s.scheduleId}
+                                onClick={(e) =>
+                                  runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
+                                }
+                              >
+                                {busyId === s.scheduleId ? (
+                                  <LoaderCircle size={12} className="spin" />
+                                ) : (
+                                  <Play size={12} />
+                                )}{" "}
+                                Resume
+                              </button>
+                            )}
+                            {["ACTIVE", "PAUSED"].includes(s.status) && (
+                              <button
+                                className="button small danger"
+                                disabled={busyId === s.scheduleId}
+                                title="Cancel schedule"
+                                aria-label="Cancel schedule"
+                                onClick={(e) =>
+                                  runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
+                                }
+                              >
+                                <X size={12} />
+                              </button>
+                            )}
+                            {["COMPLETED", "CANCELLED"].includes(s.status) && (
+                              <button
+                                className="button small danger"
+                                disabled={busyId === s.scheduleId}
+                                onClick={(e) =>
+                                  runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
+                                }
+                              >
+                                <Trash2 size={12} /> Delete
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mobile-card-list">
+              {filtered.map((s) => {
+                const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt, now) : "";
+                return (
+                  <div
+                    key={s.scheduleId}
+                    className="mobile-data-card"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open schedule ${s.name || s.scheduleId}`}
+                    onClick={() => onSelectSchedule(s.scheduleId)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onSelectSchedule(s.scheduleId);
+                      }
+                    }}
+                  >
+                    <div className="mobile-card-top">
+                      <div className="mobile-card-id">
+                        <strong>{s.name}</strong>
+                        <span className="priority">{s.scheduleType}</span>
+                      </div>
+                      <span className={`status status-${statusKind(s.status)}`}>
+                        <i />
+                        {s.status}
+                      </span>
+                    </div>
+                    <div className="mobile-card-meta">
+                      <span className="mono">
+                        {s.scheduleType === "RECURRING" ? s.cronExpression : fmtDate(s.runAt)}
+                      </span>
+                      <span>{s.timezone || "UTC"}</span>
+                      <span>Next: {fmtDate(s.nextRunAt)}{rel ? ` (${rel})` : ""}</span>
+                      <span>Runs: <b className="mono">{s.runCount ?? 0}</b></span>
+                    </div>
+                    <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                      {s.status === "ACTIVE" && (
+                        <button
+                          type="button"
+                          className="button small secondary"
+                          disabled={busyId === s.scheduleId}
+                          onClick={(e) =>
+                            runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
+                          }
+                        >
+                          <Pause size={12} /> Pause
+                        </button>
+                      )}
+                      {s.status === "PAUSED" && (
+                        <button
+                          type="button"
+                          className="button small primary"
+                          disabled={busyId === s.scheduleId}
+                          onClick={(e) =>
+                            runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
+                          }
+                        >
+                          <Play size={12} /> Resume
+                        </button>
+                      )}
+                      {["ACTIVE", "PAUSED"].includes(s.status) && (
+                        <button
+                          type="button"
+                          className="button small danger"
+                          disabled={busyId === s.scheduleId}
+                          onClick={(e) =>
+                            runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
+                          }
+                        >
+                          <X size={12} /> Cancel
+                        </button>
+                      )}
+                      {["COMPLETED", "CANCELLED"].includes(s.status) && (
+                        <button
+                          type="button"
+                          className="button small danger"
+                          disabled={busyId === s.scheduleId}
+                          onClick={(e) =>
+                            runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
+                          }
+                        >
+                          <Trash2 size={12} /> Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
 
         <Pagination

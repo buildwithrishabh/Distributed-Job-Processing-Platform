@@ -5,12 +5,12 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleHelp,
   LoaderCircle,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -165,6 +165,16 @@ function DashboardShell({ user, onSignOut }) {
           </button>
         </div>
 
+        <button
+          type="button"
+          className="sidebar-edge-toggle"
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={toggleCollapseSidebar}
+        >
+          {isCollapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
+        </button>
+
         <div className="nav-caption">PLATFORM</div>
         <nav aria-label="Main navigation">
           {nav.map(({ id, label, icon: Icon }) => (
@@ -269,15 +279,6 @@ function DashboardShell({ user, onSignOut }) {
               onClick={() => setMobileOpen(true)}
             >
               <Menu size={18} />
-            </button>
-            <button
-              type="button"
-              className="icon-button bordered sidebar-collapse-btn"
-              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={toggleCollapseSidebar}
-            >
-              {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
             <div className="breadcrumbs">
               <span>Workspace</span>
