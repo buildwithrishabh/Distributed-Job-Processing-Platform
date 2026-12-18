@@ -378,7 +378,6 @@ export function HomePage({ onNavigateAuth }) {
             <span className="home-brand-text">
               queue<span className="brand-dot">.</span>
             </span>
-            <span className="home-brand-env mono">v2.0</span>
           </a>
 
           <nav className="home-nav-links" aria-label="Primary">

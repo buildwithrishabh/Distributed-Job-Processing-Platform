@@ -5923,8 +5923,8 @@ textarea:focus-visible {
 }
 
 .sidebar-collapse-btn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   color: var(--muted);
 }
 
@@ -5955,9 +5955,8 @@ textarea:focus-visible {
 
   .app-shell.sidebar-collapsed .brand {
     width: 100%;
-    padding: 4px 0 14px;
-    flex-direction: column;
-    gap: 10px;
+    padding: 4px 0 18px;
+    justify-content: center;
   }
   .app-shell.sidebar-collapsed .brand-label,
   .app-shell.sidebar-collapsed .workspace-copy,
@@ -6218,9 +6217,22 @@ textarea:focus-visible {
 }
 
 .content {
-  max-width: 1280px;
-  margin: 0 auto;
+  max-width: none;
   width: 100%;
+}
+
+.drawer-edit-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+}
+
+.drawer-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 

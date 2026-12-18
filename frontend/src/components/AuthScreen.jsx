@@ -167,7 +167,6 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
               <span className="home-brand-text">
                 queue<span className="brand-dot">.</span>
               </span>
-              <span className="home-brand-env mono">v2.0</span>
             </button>
           ) : (
             <div className="home-brand">
@@ -175,7 +174,6 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
               <span className="home-brand-text">
                 queue<span className="brand-dot">.</span>
               </span>
-              <span className="home-brand-env mono">v2.0</span>
             </div>
           )}
 

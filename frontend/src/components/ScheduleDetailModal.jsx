@@ -14,18 +14,23 @@ import {
 import { api } from "../api";
 import { useSocket } from "../context/SocketContext";
 import { errorText, fmtDate, shortId } from "../utils";
-import { ErrorPanel, Field, InlineError } from "./Common";
+import { ErrorPanel, Field, FormSelect, InlineError } from "./Common";
 import { DetailField } from "./JobDetailModal";
 import { LoadingRows } from "./JobsTable";
 
-const TIMEZONES = [
-  "UTC",
-  "Asia/Kolkata",
-  "America/New_York",
-  "America/Los_Angeles",
-  "Europe/London",
-  "Asia/Tokyo",
-  "Asia/Singapore",
+const TIMEZONE_OPTIONS = [
+  { value: "UTC", label: "UTC", desc: "Coordinated Universal Time" },
+  { value: "Asia/Kolkata", label: "Asia/Kolkata", desc: "India Standard Time (UTC+5:30)" },
+  { value: "America/New_York", label: "America/New_York", desc: "US Eastern Time" },
+  { value: "America/Los_Angeles", label: "America/Los_Angeles", desc: "US Pacific Time" },
+  { value: "Europe/London", label: "Europe/London", desc: "UK (GMT / BST)" },
+  { value: "Asia/Tokyo", label: "Asia/Tokyo", desc: "Japan Standard Time (UTC+9)" },
+  { value: "Asia/Singapore", label: "Asia/Singapore", desc: "Singapore Time (UTC+8)" },
+];
+
+const MISFIRE_OPTIONS = [
+  { value: "SKIP", label: "SKIP", desc: "Ignore missed runs after downtime" },
+  { value: "RUN_ONCE", label: "RUN_ONCE", desc: "Catch up once if missed" },
 ];
 
 const scheduleStatusKind = (status) => {
@@ -226,77 +231,73 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
           ) : (
             <>
               {editing ? (
-                <form onSubmit={saveEdit} className="form-stack">
-                  <Field label="Schedule name">
-                    <input
-                      required
-                      disabled={busy}
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                    />
-                  </Field>
-                  {schedule.scheduleType === "RECURRING" && (
-                    <div className="form-row-2">
-                      <Field label="Cron expression">
-                        <input
-                          required
-                          disabled={busy}
-                          className="mono"
-                          value={editCron}
-                          onChange={(e) => setEditCron(e.target.value)}
-                        />
-                      </Field>
-                      <Field label="Timezone">
-                        <select
-                          disabled={busy}
-                          value={editTimezone}
-                          onChange={(e) => setEditTimezone(e.target.value)}
-                        >
-                          {TIMEZONES.map((tz) => (
-                            <option key={tz} value={tz}>
-                              {tz}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
-                    </div>
-                  )}
-                  <div className="form-row-2">
-                    <Field label="Misfire policy">
-                      <select
-                        disabled={busy}
-                        value={editMisfire}
-                        onChange={(e) => setEditMisfire(e.target.value)}
-                      >
-                        <option value="SKIP">SKIP</option>
-                        <option value="RUN_ONCE">RUN_ONCE</option>
-                      </select>
-                    </Field>
-                    <Field label="Priority">
+                <section className="drawer-section drawer-edit-card">
+                  <div className="drawer-section-label mono">EDIT SCHEDULE</div>
+                  <form onSubmit={saveEdit} className="form-stack">
+                    <Field label="Schedule name">
                       <input
-                        type="number"
-                        min="0"
+                        required
                         disabled={busy}
-                        value={editPriority}
-                        onChange={(e) => setEditPriority(e.target.value)}
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
                       />
                     </Field>
-                  </div>
-                  {editError && <InlineError>{editError}</InlineError>}
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button type="submit" className="button primary small" disabled={busy}>
-                      {busy ? "Saving..." : "Save changes"}
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      disabled={busy}
-                      onClick={() => setEditing(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
+                    {schedule.scheduleType === "RECURRING" && (
+                      <div className="form-row-2">
+                        <Field label="Cron expression">
+                          <input
+                            required
+                            disabled={busy}
+                            className="mono"
+                            value={editCron}
+                            onChange={(e) => setEditCron(e.target.value)}
+                          />
+                        </Field>
+                        <Field label="Timezone">
+                          <FormSelect
+                            value={editTimezone}
+                            onChange={setEditTimezone}
+                            options={TIMEZONE_OPTIONS}
+                            ariaLabel="Timezone"
+                          />
+                        </Field>
+                      </div>
+                    )}
+                    <div className="form-row-2">
+                      <Field label="Misfire policy">
+                        <FormSelect
+                          value={editMisfire}
+                          onChange={setEditMisfire}
+                          options={MISFIRE_OPTIONS}
+                          ariaLabel="Misfire policy"
+                        />
+                      </Field>
+                      <Field label="Priority (higher = sooner)">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={busy}
+                          value={editPriority}
+                          onChange={(e) => setEditPriority(e.target.value)}
+                        />
+                      </Field>
+                    </div>
+                    {editError && <InlineError>{editError}</InlineError>}
+                    <div className="drawer-edit-actions">
+                      <button
+                        type="button"
+                        className="button secondary small"
+                        disabled={busy}
+                        onClick={() => setEditing(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" className="button primary small" disabled={busy}>
+                        {busy ? "Saving..." : "Save changes"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
               ) : (
                 <>
                   <section className="drawer-section">

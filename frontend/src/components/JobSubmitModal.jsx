@@ -284,29 +284,27 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 <Settings2 size={14} /> Advanced execution settings
               </summary>
               <div className="advanced-fields">
-                <div className="form-row-2">
-                  <Field label="Priority (higher = sooner)">
-                    <input
-                      name="priority"
-                      type="number"
-                      min="0"
-                      disabled={busy}
-                      value={priority}
-                      onChange={(e) => setPriority(e.target.value)}
-                    />
-                  </Field>
-                  <Field label="Max attempts">
-                    <input
-                      name="maxAttempts"
-                      type="number"
-                      min="1"
-                      step="1"
-                      disabled={busy}
-                      value={maxAttempts}
-                      onChange={(e) => setMaxAttempts(e.target.value)}
-                    />
-                  </Field>
-                </div>
+                <Field label="Priority (higher = sooner)">
+                  <input
+                    name="priority"
+                    type="number"
+                    min="0"
+                    disabled={busy}
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value)}
+                  />
+                </Field>
+                <Field label="Max attempts">
+                  <input
+                    name="maxAttempts"
+                    type="number"
+                    min="1"
+                    step="1"
+                    disabled={busy}
+                    value={maxAttempts}
+                    onChange={(e) => setMaxAttempts(e.target.value)}
+                  />
+                </Field>
                 <label className="check-row">
                   <input
                     type="checkbox"

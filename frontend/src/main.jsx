@@ -155,40 +155,14 @@ function DashboardShell({ user, onSignOut }) {
           <span className="brand-label">
             queue<span className="brand-dot">.</span>
           </span>
-          <div className="brand-controls">
-            <button
-              type="button"
-              className="icon-button sidebar-collapse-btn"
-              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={toggleCollapseSidebar}
-            >
-              {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
-            </button>
-            <button
-              type="button"
-              className="icon-button mobile-close"
-              aria-label="Close navigation"
-              onClick={() => setMobileOpen(false)}
-            >
-              <X size={17} />
-            </button>
-          </div>
-        </div>
-
-        <div
-          className="workspace"
-          title={isCollapsed ? `${user.name || "Workspace"} · Personal workspace` : undefined}
-          data-tooltip={isCollapsed ? `${user.name || "Workspace"}` : undefined}
-        >
-          <div className="workspace-icon">
-            {user.name?.slice(0, 1)?.toUpperCase() || "W"}
-          </div>
-          <div className="workspace-copy">
-            <strong>{user.name || "Workspace"}</strong>
-            <span>Personal workspace</span>
-          </div>
-          <ChevronDown size={14} className="muted workspace-chevron" />
+          <button
+            type="button"
+            className="icon-button mobile-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={17} />
+          </button>
         </div>
 
         <div className="nav-caption">PLATFORM</div>
@@ -295,6 +269,15 @@ function DashboardShell({ user, onSignOut }) {
               onClick={() => setMobileOpen(true)}
             >
               <Menu size={18} />
+            </button>
+            <button
+              type="button"
+              className="icon-button bordered sidebar-collapse-btn"
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleCollapseSidebar}
+            >
+              {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
             <div className="breadcrumbs">
               <span>Workspace</span>
