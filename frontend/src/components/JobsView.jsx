@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LoaderCircle,
   Plus,
@@ -22,34 +22,54 @@ export function JobsView({ onSelectJob, onCreate, notify }) {
   const [error, setError] = useState("");
   const [retryingId, setRetryingId] = useState("");
 
-  const { socket } = useSocket();
+  const { socket, isConnected } = useSocket();
+  const requestIdRef = useRef(0);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError("");
+  const load = useCallback((silent = false) => {
+    const reqId = ++requestIdRef.current;
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     api
       .jobs(page, 10, status)
-      .then(setData)
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (reqId !== requestIdRef.current) return;
+        setData(res);
+        setError("");
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (reqId !== requestIdRef.current) return;
+        if (!silent) setError(errorText(e));
+      })
+      .finally(() => {
+        if (reqId !== requestIdRef.current) return;
+        if (!silent) setLoading(false);
+      });
   }, [page, status]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  // Live real-time updates from WebSocket
+  // Live real-time updates from WebSocket (+ reconnect recovery)
   useEffect(() => {
     if (!socket) return;
 
     const handleJobUpdated = (payload) => {
       setData((prev) => {
-        if (!prev?.jobs) return prev;
+        if (!prev?.jobs) {
+          // Initial list fetch is still in flight; start a newer fetch so a
+          // stale initial response cannot overwrite this transition.
+          load(true);
+          return prev;
+        }
         const exists = prev.jobs.some((j) => j.jobId === payload.jobId);
         if (!exists) {
           // If a new job was enqueued and we are on page 1, reload in background
           if (page === 1 && (!status || status === payload.status)) {
-            api.jobs(page, 10, status).then(setData).catch(() => {});
+            load(true);
           }
           return prev;
         }
@@ -70,11 +90,27 @@ export function JobsView({ onSelectJob, onCreate, notify }) {
       });
     };
 
+    const handleReconnect = () => {
+      load(true);
+    };
+
     socket.on("job:updated", handleJobUpdated);
+    socket.on("connect", handleReconnect);
     return () => {
       socket.off("job:updated", handleJobUpdated);
+      socket.off("connect", handleReconnect);
     };
-  }, [socket, page, status]);
+  }, [socket, page, status, load]);
+
+  // Fallback polling only while active jobs are visible or socket is offline
+  const hasActiveJobs = Boolean(
+    data?.jobs?.some((j) => ["PENDING", "PROCESSING", "RETRYING"].includes(j.status))
+  );
+  useEffect(() => {
+    if (!hasActiveJobs && isConnected) return undefined;
+    const interval = setInterval(() => load(true), 5000);
+    return () => clearInterval(interval);
+  }, [hasActiveJobs, isConnected, load]);
 
 
   const pages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || 10)));

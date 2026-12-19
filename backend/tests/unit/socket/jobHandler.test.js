@@ -94,6 +94,25 @@ describe("Socket Handlers: registerJobHandlers", () => {
       expect(socket.emit).not.toHaveBeenCalled();
     });
 
+    it("should emit current job:state immediately on subscribe when status is present", async () => {
+      mockJobModel.findOne.mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          _id: validJobId,
+          jobId: "job_fast_1",
+          status: "COMPLETED",
+        }),
+      });
+
+      await eventHandlers["job:subscribe"]("job_fast_1");
+
+      expect(socket.join).toHaveBeenCalledWith("job:job_fast_1");
+      expect(socket.join).toHaveBeenCalledWith(`job:${validJobId}`);
+      expect(socket.emit).toHaveBeenCalledWith("job:state", {
+        jobId: "job_fast_1",
+        status: "COMPLETED",
+      });
+    });
+
     it("should catch database errors and emit 'Unable to subscribe to job'", async () => {
       mockJobModel.findOne.mockReturnValue({
         select: vi.fn().mockRejectedValue(new Error("DB Connection Error")),

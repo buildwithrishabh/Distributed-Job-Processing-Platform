@@ -51,11 +51,45 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
       }
     };
 
-    const onState = (data) => {
+    const onState = async (data) => {
       if (data.jobId === id) {
-        setJob((prev) => (prev ? { ...prev, status: data.status } : prev));
+        if (["COMPLETED", "FAILED", "DEAD", "CANCELLED"].includes(data.status)) {
+          try {
+            const updated = await api.job(id);
+            setJob(updated);
+          } catch {
+            setJob((prev) => (prev ? { ...prev, status: data.status } : prev));
+          }
+        } else {
+          setJob((prev) => (prev ? { ...prev, status: data.status } : prev));
+        }
         onChanged?.();
       }
+    };
+
+    const onUpdated = async (data) => {
+      if (data.jobId === id) {
+        try {
+          const updated = await api.job(id);
+          setJob(updated);
+        } catch {
+          setJob((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: data.status || prev.status,
+                  completedAt: data.completedAt || prev.completedAt,
+                }
+              : prev
+          );
+        }
+        if (data.status === "COMPLETED") setLiveProgress(100);
+        onChanged?.();
+      }
+    };
+
+    const onReconnect = () => {
+      api.job(id).then(setJob).catch(() => {});
     };
 
     const onCompleted = async (data) => {
@@ -95,16 +129,20 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
 
     socket.on("job:progress", onProgress);
     socket.on("job:state", onState);
+    socket.on("job:updated", onUpdated);
     socket.on("job:completed", onCompleted);
     socket.on("job:failed", onFailed);
+    socket.on("connect", onReconnect);
 
     subscribeToJob(id);
 
     return () => {
       socket.off("job:progress", onProgress);
       socket.off("job:state", onState);
+      socket.off("job:updated", onUpdated);
       socket.off("job:completed", onCompleted);
       socket.off("job:failed", onFailed);
+      socket.off("connect", onReconnect);
       unsubscribeFromJob(id);
     };
   }, [socket, id, onChanged, subscribeToJob, unsubscribeFromJob]);

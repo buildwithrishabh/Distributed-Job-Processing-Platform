@@ -75,11 +75,19 @@ describe("Socket Listeners: startQueueEventListener", () => {
     const cleanup = startQueueEventListener(io);
 
     expect(MockQueueEventsClass).toHaveBeenCalled();
+    expect(mockQueueEventsInstance.on).toHaveBeenCalledWith("error", expect.any(Function));
     expect(mockQueueEventsInstance.on).toHaveBeenCalledWith("active", expect.any(Function));
     expect(mockQueueEventsInstance.on).toHaveBeenCalledWith("progress", expect.any(Function));
     expect(mockQueueEventsInstance.on).toHaveBeenCalledWith("completed", expect.any(Function));
     expect(mockQueueEventsInstance.on).toHaveBeenCalledWith("failed", expect.any(Function));
     expect(typeof cleanup).toBe("function");
+  });
+
+  it("should handle QueueEvents stream error event without throwing", () => {
+    startQueueEventListener(io);
+    expect(() =>
+      registeredListeners["error"](new Error("Redis stream disconnected")),
+    ).not.toThrow();
   });
 
   describe("active event", () => {

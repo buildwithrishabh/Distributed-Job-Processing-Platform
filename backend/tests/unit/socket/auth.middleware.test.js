@@ -108,5 +108,47 @@ describe("Socket Middleware: socketAuthMiddleware", () => {
     expect(next).toHaveBeenCalledWith(); // no error passed
     expect(socket.user).toEqual(mockUser);
   });
+
+  it("should authenticate using handshake.auth.token without cookies", async () => {
+    const validToken = jwt.sign({ id: mockUser._id }, secret, { expiresIn: "15m" });
+    const socket = {
+      handshake: {
+        auth: { token: validToken },
+        headers: {},
+      },
+    };
+    const next = vi.fn();
+
+    mockUserModel.findById.mockReturnValue({
+      select: vi.fn().mockResolvedValue(mockUser),
+    });
+
+    await socketAuthMiddleware(socket, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith();
+    expect(socket.user).toEqual(mockUser);
+  });
+
+  it("should authenticate using Authorization Bearer header without cookies", async () => {
+    const validToken = jwt.sign({ id: mockUser._id }, secret, { expiresIn: "15m" });
+    const socket = {
+      handshake: {
+        auth: {},
+        headers: { authorization: `Bearer ${validToken}` },
+      },
+    };
+    const next = vi.fn();
+
+    mockUserModel.findById.mockReturnValue({
+      select: vi.fn().mockResolvedValue(mockUser),
+    });
+
+    await socketAuthMiddleware(socket, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith();
+    expect(socket.user).toEqual(mockUser);
+  });
 });
 

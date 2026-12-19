@@ -4,23 +4,34 @@ const User = require("../models/user");
 
 const socketAuthMiddleware = async (socket, next) => {
   try {
-    const cookieHeader = socket.handshake.headers.cookie;
+    let token = null;
 
-    if (!cookieHeader) {
-      return next(new Error("Authentication required"));
-    }
+    // Prioritize explicit handshake auth token (matches REST Authorization: Bearer),
+    // then fall back to HttpOnly accessToken cookie.
+    const authToken = socket.handshake.auth?.token;
+    if (typeof authToken === "string" && authToken.trim()) {
+      token = authToken.trim();
+    } else if (socket.handshake.headers.authorization?.startsWith("Bearer ")) {
+      token = socket.handshake.headers.authorization.split(" ")[1];
+    } else {
+      const cookieHeader = socket.handshake.headers.cookie;
 
-    const cookies = Object.fromEntries(
-      cookieHeader.split(";").map((cookie) => {
-        const [key, ...value] = cookie.trim().split("=");
-        return [key, decodeURIComponent(value.join("="))];
-      }),
-    );
+      if (!cookieHeader) {
+        return next(new Error("Authentication required"));
+      }
 
-    const token = cookies.accessToken;
+      const cookies = Object.fromEntries(
+        cookieHeader.split(";").map((cookie) => {
+          const [key, ...value] = cookie.trim().split("=");
+          return [key, decodeURIComponent(value.join("="))];
+        }),
+      );
 
-    if (!token) {
-      return next(new Error("Access token missing"));
+      token = cookies.accessToken;
+
+      if (!token) {
+        return next(new Error("Access token missing"));
+      }
     }
 
     const secret = process.env.JWT_ACCESS_SECRET || ACCESS_TOKEN_SECRET || JWT_SECRET;

@@ -21,7 +21,7 @@ const registerJobHandlers = (io, socket) => {
         : { jobId, userId: socket.user._id };
 
       // Check whether the job belongs to the logged-in user
-      const job = await Job.findOne(query).select("_id jobId");
+      const job = await Job.findOne(query).select("_id jobId status");
 
       if (!job) {
         return socket.emit("job:error", {
@@ -35,6 +35,15 @@ const registerJobHandlers = (io, socket) => {
       }
       if (job._id) {
         socket.join(`job:${job._id}`);
+      }
+
+      // Send current persisted status on join to close the race where a fast
+      // job transitions before socket.join finishes.
+      if (job.status) {
+        socket.emit("job:state", {
+          jobId: job.jobId || job._id.toString(),
+          status: job.status,
+        });
       }
     } catch (error) {
       logger.error({ err: error }, "Job subscription failed");

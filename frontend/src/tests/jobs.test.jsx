@@ -250,4 +250,52 @@ describe("Frontend: Job Creation, Listing, Details & DLQ", () => {
 
     expect((await screen.findAllByText("job_dlq_new")).length).toBeGreaterThan(0);
   });
+
+  it("JobsView: refetches on socket reconnect and when job:updated arrives before initial load completes", async () => {
+    let resolveInitial;
+    const initialPromise = new Promise((resolve) => {
+      resolveInitial = resolve;
+    });
+
+    api.jobs
+      .mockReturnValueOnce(initialPromise)
+      .mockResolvedValue({
+        jobs: [
+          {
+            jobId: "job_race_1",
+            type: "email",
+            status: "COMPLETED",
+            payload: { to: "race@example.com", subject: "Fast" },
+            attempts: 1,
+            maxAttempts: 3,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        limit: 10,
+      });
+
+    render(<JobsView onSelectJob={vi.fn()} onCreate={vi.fn()} notify={vi.fn()} />);
+
+    // Event arrives while initial api.jobs() is still pending (data === null)
+    act(() => {
+      socketHandlers["job:updated"]?.({ jobId: "job_race_1", status: "COMPLETED" });
+    });
+
+    expect((await screen.findAllByText("COMPLETED")).length).toBeGreaterThan(0);
+    expect(api.jobs).toHaveBeenCalledTimes(2);
+
+    // Resolve initial request cleanly
+    await act(async () => {
+      resolveInitial({ jobs: [], total: 0, limit: 10 });
+    });
+
+    // Reconnect triggers background refresh
+    act(() => {
+      socketHandlers["connect"]?.();
+    });
+    await waitFor(() => {
+      expect(api.jobs).toHaveBeenCalledTimes(3);
+    });
+  });
 });

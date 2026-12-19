@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { io } from "socket.io-client";
+import { getAuthToken, refreshAccessToken } from "../api";
 
 const SocketContext = createContext({
   socket: null,
@@ -34,8 +35,9 @@ export const SocketProvider = ({ user, children }) => {
   // "auth" = expired/invalid session, "network" = connectivity issue, null = no error
   const [connectionError, setConnectionError] = useState(null);
   const socketRef = useRef(null);
+  const refreshingRef = useRef(false);
   // Track which job rooms this client has subscribed to so they can be
-  // re-joined automatically after a reconnect (Fix #3)
+  // re-joined automatically after a reconnect
   const subscribedJobsRef = useRef(new Set());
 
   useEffect(() => {
@@ -50,12 +52,14 @@ export const SocketProvider = ({ user, children }) => {
       return;
     }
 
+    let cancelled = false;
     const socketUrl = getSocketBaseUrl();
 
-    // Fix #1: removed dead `auth: { token }` option — backend reads HttpOnly
-    // cookie only and never consults socket.handshake.auth
+    // Pass dynamic in-memory access token via handshake auth (mirrors REST
+    // Authorization: Bearer) while keeping withCredentials for HttpOnly cookies.
     const newSocket = io(socketUrl, {
       withCredentials: true,
+      auth: (cb) => cb({ token: getAuthToken() || undefined }),
       transports: ["websocket", "polling"],
       reconnection: true,
       reconnectionAttempts: 10,
@@ -69,7 +73,7 @@ export const SocketProvider = ({ user, children }) => {
       setIsConnected(true);
       setConnectionError(null);
 
-      // Fix #3: re-subscribe to all tracked job rooms after a reconnect
+      // Re-subscribe to all tracked job rooms after a reconnect
       subscribedJobsRef.current.forEach((jobId) => {
         newSocket.emit("job:subscribe", jobId);
       });
@@ -79,15 +83,32 @@ export const SocketProvider = ({ user, children }) => {
       setIsConnected(false);
     });
 
-    // Fix #2: distinguish auth errors from network errors so the UI can give
-    // the user actionable feedback instead of an infinite "Connecting..." state
-    newSocket.on("connect_error", (err) => {
+    // Distinguish auth errors from network errors. On auth errors, attempt a
+    // single token refresh (matching REST 401 handling) and reconnect.
+    newSocket.on("connect_error", async (err) => {
       setIsConnected(false);
       const message = err?.message || "";
-      setConnectionError(AUTH_ERRORS.has(message) ? "auth" : "network");
+      if (AUTH_ERRORS.has(message)) {
+        setConnectionError("auth");
+        if (!refreshingRef.current && !cancelled) {
+          refreshingRef.current = true;
+          try {
+            const newToken = await refreshAccessToken();
+            if (newToken && !cancelled && socketRef.current === newSocket) {
+              newSocket.connect();
+            }
+          } finally {
+            refreshingRef.current = false;
+          }
+        }
+      } else {
+        setConnectionError("network");
+      }
     });
 
     return () => {
+      cancelled = true;
+      refreshingRef.current = false;
       newSocket.disconnect();
       socketRef.current = null;
       setSocket(null);

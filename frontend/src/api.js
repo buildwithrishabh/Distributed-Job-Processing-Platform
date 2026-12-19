@@ -20,7 +20,7 @@ export const getAuthToken = () => authToken;
 // In-flight refresh promise mutex to prevent concurrent refresh token rotation collisions
 let refreshPromise = null;
 
-async function refreshAccessToken() {
+export async function refreshAccessToken() {
   if (refreshPromise) {
     return refreshPromise;
   }

@@ -9,6 +9,10 @@ const startQueueEventListener = (io) => {
     connection: bullMQConnection,
   });
 
+  queueEvents.on("error", (err) => {
+    logger.error({ err }, "[QueueEvents] Redis stream listener error");
+  });
+
   // 1. Job started processing
   queueEvents.on("active", async ({ jobId }) => {
     try {

@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import { SocketProvider, useSocket } from "../context/SocketContext";
+
+const mockGetAuthToken = vi.fn(() => "mem-token-123");
+const mockRefreshAccessToken = vi.fn().mockResolvedValue("refreshed-token-456");
+
+vi.mock("../api", () => ({
+  getAuthToken: (...args) => mockGetAuthToken(...args),
+  refreshAccessToken: (...args) => mockRefreshAccessToken(...args),
+}));
 
 const socketEvents = {};
 const mockSocketInstance = {
@@ -9,6 +17,7 @@ const mockSocketInstance = {
     socketEvents[event] = handler;
   }),
   emit: vi.fn(),
+  connect: vi.fn(),
   disconnect: vi.fn(),
 };
 
@@ -105,5 +114,28 @@ describe("Frontend: SocketContext", () => {
       socketEvents.connect?.();
     });
     expect(mockSocketInstance.emit).toHaveBeenCalledWith("job:subscribe", "job_sub_1");
+  });
+
+  it("refreshes access token and reconnects on auth connect_error", async () => {
+    render(
+      <SocketProvider user={{ id: "u1" }}>
+        <TestConsumer />
+      </SocketProvider>
+    );
+
+    // Verify dynamic auth callback reads in-memory token
+    const ioOpts = mockIo.mock.calls[0][1];
+    const authCb = vi.fn();
+    ioOpts.auth(authCb);
+    expect(authCb).toHaveBeenCalledWith({ token: "mem-token-123" });
+
+    await act(async () => {
+      await socketEvents.connect_error?.(new Error("Unauthorized"));
+    });
+
+    await waitFor(() => {
+      expect(mockRefreshAccessToken).toHaveBeenCalledTimes(1);
+      expect(mockSocketInstance.connect).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -37,7 +37,7 @@ export function DeadJobsView({ onSelectJob, notify }) {
     load();
   }, [load]);
 
-  // Live updates for DLQ
+  // Live updates for DLQ (+ reconnect recovery)
   useEffect(() => {
     if (!socket) return;
     const handleJobUpdated = (payload) => {
@@ -45,8 +45,15 @@ export function DeadJobsView({ onSelectJob, notify }) {
         load();
       }
     };
+    const handleReconnect = () => {
+      load();
+    };
     socket.on("job:updated", handleJobUpdated);
-    return () => socket.off("job:updated", handleJobUpdated);
+    socket.on("connect", handleReconnect);
+    return () => {
+      socket.off("job:updated", handleJobUpdated);
+      socket.off("connect", handleReconnect);
+    };
   }, [socket, load]);
 
 

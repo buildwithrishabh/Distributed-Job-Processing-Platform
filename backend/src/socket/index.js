@@ -8,6 +8,7 @@ const env = require("../config/env");
 const logger = require("../utils/logger");
 
 let io = null;
+let stopQueueEvents = null;
 
 const createSocketCorsOrigin = () => {
   const clientUrls = (env.CLIENT_URL || "http://localhost:5173")
@@ -73,7 +74,7 @@ const initSocketIO = (httpServer) => {
   });
 
   // 4. Start BullMQ queue listener to bridge worker events to sockets
-  startQueueEventListener(io);
+  stopQueueEvents = startQueueEventListener(io);
 
   return io;
 };
@@ -85,7 +86,17 @@ const getIO = () => {
   return io;
 };
 
-const closeSocketIO = () => {
+const closeSocketIO = async () => {
+  if (typeof stopQueueEvents === "function") {
+    const cleanup = stopQueueEvents;
+    stopQueueEvents = null;
+    try {
+      await cleanup();
+    } catch (err) {
+      logger.error({ err }, "[Socket.io] Error closing QueueEvents listener");
+    }
+  }
+
   return new Promise((resolve) => {
     if (!io) {
       return resolve();
