@@ -1,9 +1,12 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  Copy,
   LoaderCircle,
   Search,
 } from "lucide-react";
+import { useState } from "react";
 import { fmtDate, shortId } from "../utils";
 
 export function Status({ value }) {
@@ -75,6 +78,19 @@ export function Pagination({ page, pages, total, limit, onChange }) {
 }
 
 export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, action }) {
+  const [copiedId, setCopiedId] = useState("");
+
+  const copyJobId = async (event, id) => {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((current) => current === id ? "" : current), 1800);
+    } catch {
+      // Clipboard access can be unavailable outside a secure browser context.
+    }
+  };
+
   return (
     <>
       <div className="table-wrap desktop-table-view">
@@ -183,11 +199,22 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
               }}
             >
               <div className="mobile-card-top">
-                <div className="mobile-card-id">
-                  <strong className="mono">{shortId(job.jobId)}</strong>
+                <div className="mobile-card-id mobile-job-badges">
                   <span className="type-tag">{job.type}</span>
                 </div>
                 <Status value={job.status} />
+              </div>
+              <div className="mobile-card-job-id">
+                <strong className="mono" title={job.jobId}>{shortId(job.jobId)}</strong>
+                <button
+                  type="button"
+                  className="icon-button bordered"
+                  aria-label={`Copy job ID ${job.jobId}`}
+                  title={job.jobId}
+                  onClick={(event) => copyJobId(event, job.jobId)}
+                >
+                  {copiedId === job.jobId ? <Check size={14} /> : <Copy size={14} />}
+                </button>
               </div>
               <div className="mobile-card-kv">
                 <div className="mobile-kv-item">
@@ -200,7 +227,7 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
                 </div>
                 <div className="mobile-kv-item mobile-kv-wide">
                   <span>CREATED</span>
-                  <strong>{fmtDate(job.createdAt)}</strong>
+                  <strong title={fmtDate(job.createdAt)}>{fmtDate(job.createdAt)}</strong>
                 </div>
               </div>
               {action && (

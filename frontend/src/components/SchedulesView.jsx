@@ -37,6 +37,14 @@ const statusKind = (status) => {
   return "pending";
 };
 
+const cronHint = (expression) => ({
+  "* * * * *": "Every minute",
+  "*/5 * * * *": "Every 5 minutes",
+  "0 * * * *": "Every hour",
+  "0 9 * * *": "Daily at 9:00",
+  "0 9 * * 1": "Every Monday at 9:00",
+}[expression] || "Custom recurring schedule");
+
 const formatRelative = (dateValue, now = Date.now()) => {
   if (!dateValue) return "";
   const diffMs = new Date(dateValue).getTime() - now;
@@ -107,6 +115,10 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
 
   const runAction = async (event, scheduleId, actionFn, successMsg) => {
     event.stopPropagation();
+    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
+      const action = actionFn === api.deleteSchedule ? "delete" : "cancel";
+      if (!window.confirm(`Are you sure you want to ${action} this schedule?`)) return;
+    }
     setBusyId(scheduleId);
     try {
       await actionFn(scheduleId);
@@ -184,7 +196,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             <Search size={14} />
             <input
               type="text"
-              placeholder="Search by name, ID, cron, or recipient..."
+              placeholder="Search schedules..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -203,6 +215,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
           <StatusDropdown
             value={status}
             options={SCHEDULE_STATUS_OPTIONS}
+            entity="schedules"
             onChange={(value) => {
               setStatus(value);
               setPage(1);
@@ -408,7 +421,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                 return (
                   <div
                     key={s.scheduleId}
-                    className="mobile-data-card"
+                    className="mobile-data-card mobile-schedule-card"
                     role="button"
                     tabIndex={0}
                     aria-label={`Open schedule ${s.name || s.scheduleId}`}
@@ -423,7 +436,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                   >
                     <div className="mobile-card-top">
                       <div className="mobile-card-id">
-                        <strong>{s.name}</strong>
+                        <strong title={s.name}>{s.name}</strong>
                         <span className="priority">{s.scheduleType}</span>
                       </div>
                       <span className={`status status-${statusKind(s.status)}`}>
@@ -432,9 +445,15 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                       </span>
                     </div>
                     <div className="mobile-card-meta">
+                      <span className="mono mobile-schedule-id" title={s.scheduleId}>
+                        ID {shortId(s.scheduleId)}
+                      </span>
                       <span className="mono">
                         {s.scheduleType === "RECURRING" ? s.cronExpression : fmtDate(s.runAt)}
                       </span>
+                      {s.scheduleType === "RECURRING" && (
+                        <span className="mobile-cron-hint">{cronHint(s.cronExpression)}</span>
+                      )}
                       <span>{s.timezone || "UTC"}</span>
                       <span>Next: {fmtDate(s.nextRunAt)}{rel ? ` (${rel})` : ""}</span>
                       <span>Runs: <b className="mono">{s.runCount ?? 0}</b></span>

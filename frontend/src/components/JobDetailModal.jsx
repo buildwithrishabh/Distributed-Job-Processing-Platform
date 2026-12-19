@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -28,6 +28,7 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
   const [liveProgress, setLiveProgress] = useState(null);
+  const touchStartRef = useRef(null);
 
   const { socket, subscribeToJob, unsubscribeFromJob } = useSocket();
 
@@ -206,6 +207,21 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-title"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStartRef.current;
+          const touch = event.changedTouches[0];
+          const body = event.currentTarget.querySelector(".drawer-body");
+          if (
+            start && touch && window.matchMedia?.("(max-width: 767px)").matches &&
+            touch.clientY - start.y > 100 && Math.abs(touch.clientX - start.x) < 70 &&
+            (!body || body.scrollTop <= 0)
+          ) onClose();
+          touchStartRef.current = null;
+        }}
       >
         <div className="drawer-header">
           <div className="drawer-title-group">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AlertCircle,
@@ -56,6 +56,10 @@ function DashboardShell({ user, onSignOut }) {
   const [scheduleDetail, setScheduleDetail] = useState(null);
   const [createScheduleOpen, setCreateScheduleOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const touchStartXRef = useRef(null);
+  const openLayersRef = useRef(null);
+  const dashboardLayerOpen = mobileOpen || createOpen || createScheduleOpen || Boolean(detail) || Boolean(scheduleDetail);
+  openLayersRef.current = { mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail };
 
   const { socket, isConnected, connectionError } = useSocket();
 
@@ -79,12 +83,84 @@ function DashboardShell({ user, onSignOut }) {
 
   // Lock body scroll when mobile drawer or modal is open
   useEffect(() => {
-    const hasOpenLayer = mobileOpen || createOpen || createScheduleOpen || Boolean(detail) || Boolean(scheduleDetail);
-    if (!hasOpenLayer) return undefined;
+    if (!dashboardLayerOpen) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
+    };
+  }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
+
+  useEffect(() => {
+    const hasOpenLayer = mobileOpen || createOpen || createScheduleOpen || Boolean(detail) || Boolean(scheduleDetail);
+    if (!hasOpenLayer) return undefined;
+
+    let handledPop = false;
+    window.history.pushState(
+      { ...(window.history.state || {}), dashboardOverlay: true },
+      "",
+      window.location.href
+    );
+    const closeOnBack = () => {
+      handledPop = true;
+      const layers = openLayersRef.current;
+      if (layers.detail) setDetail(null);
+      else if (layers.scheduleDetail) setScheduleDetail(null);
+      else if (layers.createOpen) setCreateOpen(false);
+      else if (layers.createScheduleOpen) setCreateScheduleOpen(false);
+      else if (layers.mobileOpen) setMobileOpen(false);
+    };
+    window.addEventListener("popstate", closeOnBack);
+
+    return () => {
+      window.removeEventListener("popstate", closeOnBack);
+      if (!handledPop && window.history.state?.dashboardOverlay) {
+        window.history.back();
+      }
+    };
+  }, [dashboardLayerOpen]);
+
+  useEffect(() => {
+    const modal = document.querySelector(
+      '.dashboard-root .overlay[aria-modal="true"]'
+    );
+    const activeLayer = modal || (mobileOpen ? document.getElementById("dashboard-navigation") : null);
+    if (!activeLayer) return undefined;
+
+    const previousFocus = document.activeElement;
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      [...activeLayer.querySelectorAll(selector)].filter(
+        (element) => element.getClientRects().length > 0
+      );
+    getFocusable()[0]?.focus({ preventScroll: true });
+
+    const trapTab = (event) => {
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        activeLayer.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !activeLayer.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !activeLayer.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", trapTab, true);
+    return () => {
+      document.removeEventListener("keydown", trapTab, true);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
   }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
 
@@ -145,10 +221,26 @@ function DashboardShell({ user, onSignOut }) {
   const isCollapsed = sidebarState === "collapsed";
 
   return (
+    <div className="dashboard-root">
     <div className={`app-shell sidebar-${sidebarState}`}>
       <div className="home-ambient" aria-hidden="true" />
       <aside
+        id="dashboard-navigation"
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? "true" : undefined}
+        aria-label={mobileOpen ? "Mobile navigation" : undefined}
         className={`sidebar ${mobileOpen ? "open" : ""} ${isCollapsed ? "is-collapsed" : ""}`}
+        onTouchStart={(event) => {
+          touchStartXRef.current = event.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          const startX = touchStartXRef.current;
+          const endX = event.changedTouches[0]?.clientX;
+          if (mobileOpen && startX !== null && endX !== undefined && startX - endX > 80) {
+            setMobileOpen(false);
+          }
+          touchStartXRef.current = null;
+        }}
       >
         <div className="brand">
           <div className="brand-mark">Q</div>
@@ -276,6 +368,8 @@ function DashboardShell({ user, onSignOut }) {
               type="button"
               className="icon-button mobile-menu"
               aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="dashboard-navigation"
               onClick={() => setMobileOpen(true)}
             >
               <Menu size={18} />
@@ -456,11 +550,12 @@ function DashboardShell({ user, onSignOut }) {
             )}
           </span>
           {notice.message}
-          <button className="icon-button" onClick={() => setNotice(null)}>
+          <button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice(null)}>
             <X size={14} />
           </button>
         </div>
       )}
+    </div>
     </div>
   );
 }

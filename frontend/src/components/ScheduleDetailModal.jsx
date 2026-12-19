@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -55,6 +55,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
   const [editing, setEditing] = useState(false);
+  const touchStartRef = useRef(null);
 
   const [editName, setEditName] = useState("");
   const [editCron, setEditCron] = useState("");
@@ -103,6 +104,10 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
   }, [socket, id, load]);
 
   const handleAction = async (actionFn, msg, closeAfter = false) => {
+    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
+      const action = actionFn === api.deleteSchedule ? "delete" : "cancel";
+      if (!window.confirm(`Are you sure you want to ${action} this schedule?`)) return;
+    }
     setBusy(true);
     try {
       await actionFn(id);
@@ -168,6 +173,21 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
         role="dialog"
         aria-modal="true"
         aria-labelledby="sched-detail-title"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStartRef.current;
+          const touch = event.changedTouches[0];
+          const body = event.currentTarget.querySelector(".drawer-body");
+          if (
+            start && touch && window.matchMedia?.("(max-width: 767px)").matches &&
+            touch.clientY - start.y > 100 && Math.abs(touch.clientX - start.x) < 70 &&
+            (!body || body.scrollTop <= 0)
+          ) onClose();
+          touchStartRef.current = null;
+        }}
       >
         <div className="drawer-header">
           <div className="drawer-title-group">

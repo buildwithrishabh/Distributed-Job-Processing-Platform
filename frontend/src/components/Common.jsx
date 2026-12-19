@@ -85,7 +85,7 @@ export function ErrorPanel({ message, onRetry }) {
   );
 }
 
-export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS }) {
+export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS, entity = "jobs" }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const dropdownRef = useRef(null);
@@ -165,7 +165,7 @@ export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS }) {
           className={`status-select-trigger ${value ? "is-active" : ""} ${open ? "is-open" : ""}`}
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`Filter jobs by status. Current selection: ${selectedConfig.label}`}
+          aria-label={`Filter ${entity} by status. Current selection: ${selectedConfig.label}`}
           onClick={() => (open ? setOpen(false) : openAtSelection())}
           onKeyDown={handleTriggerKeyDown}
         >

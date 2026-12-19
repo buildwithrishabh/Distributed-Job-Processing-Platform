@@ -7153,3 +7153,576 @@ html {
     gap: 4px;
   }
 }
+
+/* Dashboard-only refinements. Landing and authentication screens are outside this scope. */
+.dashboard-root .app-shell,
+.dashboard-root .main {
+  min-height: 100dvh;
+}
+
+.dashboard-root .topbar {
+  background: rgba(13, 14, 22, 0.97);
+  scroll-margin-top: 64px;
+}
+
+.dashboard-root .status,
+.dashboard-root .type-tag,
+.dashboard-root .priority {
+  white-space: nowrap;
+}
+
+.dashboard-root .panel,
+.dashboard-root .metric-card,
+.dashboard-root .mobile-data-card,
+.dashboard-root .table-wrap {
+  min-width: 0;
+}
+
+.dashboard-root .queue-panel {
+  height: auto;
+  min-height: 0;
+}
+
+.dashboard-root .modal-dialog,
+.dashboard-root .detail-drawer {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .dashboard-root .sidebar:not(.open) {
+    visibility: hidden;
+  }
+
+  .dashboard-root .sidebar.open {
+    visibility: visible;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .dashboard-root .content {
+    padding: 24px 24px 52px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-root .content {
+    padding: 32px 32px 60px;
+  }
+  .dashboard-root .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .dashboard-root .topbar {
+    height: 56px;
+    padding-inline: 12px;
+    gap: 8px;
+    background: #0d0e16;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .dashboard-root .user-mini {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .dashboard-root .main,
+  .dashboard-root .content,
+  .dashboard-root .topbar-left,
+  .dashboard-root .breadcrumbs {
+    min-width: 0;
+  }
+
+  .dashboard-root .content {
+    padding: 16px 16px max(32px, env(safe-area-inset-bottom));
+  }
+
+  .dashboard-root .page-heading {
+    width: 100%;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .dashboard-root .page-heading > div:first-child {
+    min-width: 0;
+  }
+
+  .dashboard-root .page-heading h1 {
+    font-size: clamp(24px, 6vw, 32px);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-root .page-heading p {
+    max-width: 42ch;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .dashboard-root .page-actions-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .dashboard-root .page-actions-row .button {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  .dashboard-root .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-root .metric-card {
+    min-height: 104px;
+    padding: 14px;
+  }
+
+  .dashboard-root .metric-top {
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .dashboard-root .metric-top > span,
+  .dashboard-root .metric-note {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-root .metric-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 11px;
+  }
+
+  .dashboard-root .metric-value {
+    font-size: clamp(20px, 5.5vw, 26px);
+  }
+
+  .dashboard-root .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-root .queue-panel,
+  .dashboard-root .workers-panel {
+    min-height: 0;
+  }
+
+  .dashboard-root .panel-title,
+  .dashboard-root .recent-panel .panel-title {
+    height: auto;
+    min-height: 64px;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .dashboard-root .panel-title > div {
+    min-width: 0;
+  }
+
+  .dashboard-root .panel-title > :last-child {
+    flex: none;
+  }
+
+  .dashboard-root .panel-title h2,
+  .dashboard-root .panel-title > div > span {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-root .queue-main,
+  .dashboard-root .worker-summary,
+  .dashboard-root .queue-bottom {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .dashboard-root .queue-main,
+  .dashboard-root .queue-bottom {
+    padding-inline: 16px;
+  }
+
+  .dashboard-root .queue-bottom > *,
+  .dashboard-root .worker-summary > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-root .list-toolbar {
+    position: sticky;
+    top: 56px;
+    z-index: 9;
+    height: auto;
+    align-items: stretch;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: #12141e;
+  }
+
+  .dashboard-root .list-toolbar .search-input-wrap,
+  .dashboard-root .list-toolbar .status-filter,
+  .dashboard-root .list-toolbar .status-dropdown,
+  .dashboard-root .list-toolbar .status-select-trigger {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-root .list-toolbar .status-filter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .dashboard-root .list-toolbar .search-input-wrap input,
+  .dashboard-root .field input,
+  .dashboard-root .field textarea,
+  .dashboard-root .field select,
+  .dashboard-root .modal-body input,
+  .dashboard-root .modal-body textarea,
+  .dashboard-root .modal-body select,
+  .dashboard-root .detail-drawer input,
+  .dashboard-root .detail-drawer textarea,
+  .dashboard-root .detail-drawer select {
+    font-size: 16px;
+  }
+
+  .dashboard-root .list-toolbar .toolbar-right {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .dashboard-root .desktop-table-view {
+    display: none;
+  }
+
+  .dashboard-root .mobile-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 14px 16px;
+  }
+
+  .dashboard-root .mobile-card-top,
+  .dashboard-root .mobile-card-id {
+    min-width: 0;
+  }
+
+  .dashboard-root .mobile-card-top > .status {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .dashboard-root .mobile-card-job-id {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dashboard-root .mobile-card-job-id strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #fff;
+    font-size: 13px;
+  }
+
+  .dashboard-root .mobile-card-job-id .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dashboard-root .mobile-card-kv {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-root .mobile-schedule-card .mobile-card-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+
+  .dashboard-root .mobile-kv-item {
+    min-width: 0;
+  }
+
+  .dashboard-root .mobile-kv-item span {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .dashboard-root .mobile-kv-item strong {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  .dashboard-root .mobile-kv-wide {
+    grid-column: auto;
+  }
+
+  .dashboard-root .mobile-schedule-card .mobile-card-id {
+    align-items: flex-start;
+  }
+
+  .dashboard-root .mobile-schedule-card .mobile-card-id > strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-root .mobile-schedule-id {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    color: var(--muted-dark);
+  }
+
+  .dashboard-root .mobile-cron-hint {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .dashboard-root .mobile-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .dashboard-root .mobile-card-actions .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  .dashboard-root .pagination {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .dashboard-root .icon-button,
+  .dashboard-root .nav-link,
+  .dashboard-root .button,
+  .dashboard-root .text-button,
+  .dashboard-root .button.small,
+  .dashboard-root .template-pill,
+  .dashboard-root .drawer-copy-pill,
+  .dashboard-root .user-menu-item,
+  .dashboard-root .clear-filters,
+  .dashboard-root .status-select-trigger,
+  .dashboard-root .status-option {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .dashboard-root .overlay.modal-center {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dashboard-root .overlay.modal-center .modal-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .dashboard-root .modal-header,
+  .dashboard-root .modal-footer {
+    position: sticky;
+    z-index: 2;
+    flex: none;
+    background: #0d0f17;
+  }
+
+  .dashboard-root .modal-header {
+    top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+
+  .dashboard-root .modal-body {
+    min-height: 0;
+    overscroll-behavior: contain;
+    scroll-padding-block: 16px 110px;
+  }
+
+  .dashboard-root .modal-footer {
+    bottom: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .dashboard-root .modal-footer-hint,
+  .dashboard-root .shortcut-badge {
+    display: none;
+  }
+
+  .dashboard-root .modal-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .dashboard-root .modal-footer-actions .button {
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+
+  .dashboard-root .detail-drawer {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .dashboard-root .detail-drawer .drawer-header,
+  .dashboard-root .detail-drawer .drawer-footer {
+    position: sticky;
+    z-index: 2;
+    flex: none;
+    background: #0d0f17;
+  }
+
+  .dashboard-root .detail-drawer .drawer-header {
+    top: 0;
+    padding-top: max(14px, env(safe-area-inset-top));
+  }
+
+  .dashboard-root .detail-drawer .drawer-body {
+    min-height: 0;
+    overscroll-behavior: contain;
+    scroll-padding-block: 16px 100px;
+  }
+
+  .dashboard-root .detail-drawer .drawer-footer {
+    bottom: 0;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .dashboard-root .detail-drawer .drawer-footer .button {
+    min-height: 44px;
+  }
+
+  .dashboard-root .payload-block,
+  .dashboard-root .detail-drawer .drawer-body {
+    min-width: 0;
+  }
+
+  .dashboard-root .payload-block pre {
+    max-width: 100%;
+    max-height: 40dvh;
+    overflow: auto;
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+
+  .dashboard-root .status-options {
+    max-width: 100%;
+  }
+
+  .dashboard-root .support-nav-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .dashboard-root .support-tab-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  .dashboard-root .template-pills {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .dashboard-root .template-pills > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  .dashboard-root .toast {
+    left: 16px;
+    right: 16px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 430px) {
+  .dashboard-root .overlay.modal-center .modal-dialog {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .dashboard-root .user-menu-popover {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: min(320px, calc(100vw - 24px));
+  }
+
+  .dashboard-root .breadcrumbs > span:first-child,
+  .dashboard-root .breadcrumbs .crumb-slash {
+    display: none;
+  }
+
+  .dashboard-root .breadcrumbs strong {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .dashboard-root .page-actions-row {
+    grid-template-columns: 1fr;
+  }
+
+}
