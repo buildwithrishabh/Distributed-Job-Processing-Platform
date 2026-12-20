@@ -1,6 +1,7 @@
 const redisClient = require("../config/redis");
 const Job = require("../models/job");
 const logger = require("../utils/logger");
+const { idempotencyEventsTotal } = require("../utils/metrics");
 
 const IDEMPOTENCY_PREFIX = "idempotency:";
 const DEFAULT_TTL_SECONDS = 86400; // 24 Hours
@@ -34,6 +35,7 @@ const idempotencyMiddleware = async (req, res, next) => {
 
       // CASE A: Parallel request already in-progress
       if (cachedValue === "IN_PROGRESS") {
+        idempotencyEventsTotal.inc({ outcome: "conflict" });
         return res.status(409).json({
           success: false,
           error:
@@ -54,6 +56,7 @@ const idempotencyMiddleware = async (req, res, next) => {
         });
 
         if (existingJob) {
+          idempotencyEventsTotal.inc({ outcome: "hit" });
           return res.status(200).json({
             message: "Duplicate request acknowledged. Returning existing job.",
             isDuplicate: true,
@@ -69,6 +72,7 @@ const idempotencyMiddleware = async (req, res, next) => {
     }
 
     // 2.Attach key to req object so controller and service can bind it
+    idempotencyEventsTotal.inc({ outcome: "miss" });
     req.idempotencyKey = idempotencyKey;
     req.idempotencyRedisKey = redisKey;
 

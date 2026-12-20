@@ -1,6 +1,7 @@
 const redisClient = require("../config/redis");
 const env = require("../config/env");
 const logger = require("../utils/logger");
+const { rateLimitBlockedTotal } = require("../utils/metrics");
 
 
 function slidingWindowRateLimiter({
@@ -35,6 +36,7 @@ function slidingWindowRateLimiter({
 
       // 4. If limit exceeded, return 429 Too Many Requests
       if (requestCount > max) {
+        rateLimitBlockedTotal.inc({ prefix });
         const retryAfterSeconds = Math.ceil(windowMs / 1000);
         res.setHeader("Retry-After", retryAfterSeconds);
 

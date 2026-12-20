@@ -2,6 +2,10 @@ const Job = require("../models/job");
 const { jobQueue, addJobToQueue } = require("../queues/job.queue");
 const { JOB_STATUS } = require("../config/constant");
 const logger = require("../utils/logger");
+const {
+  orphanJobsRecoveredTotal,
+  orphanSweeperErrorsTotal,
+} = require("../utils/metrics");
 
 const SWEEPER_INTERVAL_MS = 2 * 60 * 1000; // every 2 minuteus
 
@@ -25,8 +29,10 @@ async function recoverOrphanJobs() {
             `[Sweeper] Found orphan job ${job.jobId}. Re-enqueuing...`
           );
           await addJobToQueue(job);
+          orphanJobsRecoveredTotal.inc();
         }
       } catch (error) {
+        orphanSweeperErrorsTotal.inc();
         logger.error(
           { err: error, jobId: job.jobId },
           `[Sweeper] Failed to recover job ${job.jobId}: ${error.message}`
@@ -34,6 +40,7 @@ async function recoverOrphanJobs() {
       }
     }
   } catch (error) {
+    orphanSweeperErrorsTotal.inc();
     logger.error({ err: error }, `[Sweeper] Error in orphan job sweeper run: ${error.message}`);
   }
 }

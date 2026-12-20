@@ -4,6 +4,22 @@ const { jobQueue } = require("../queues/job.queue");
 const { getActiveWorker } = require("./heartBeat");
 const Schedule = require("../models/schedule");
 const { SCHEDULE_STATUS } = require("../config/constant");
+const logger = require("./logger");
+
+const DYNAMIC_GAUGE_TIMEOUT_MS = 2000;
+
+const withGaugeTimeout = (promise, timeoutMs = DYNAMIC_GAUGE_TIMEOUT_MS) => {
+  let timerId;
+  const timeoutPromise = new Promise((_, reject) => {
+    timerId = setTimeout(
+      () => reject(new Error(`Dynamic gauge refresh timed out after ${timeoutMs}ms`)),
+      timeoutMs,
+    );
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    clearTimeout(timerId);
+  });
+};
 
 // create a Registry
 const register = new client.Registry();
@@ -87,16 +103,51 @@ const schedulerSchedulesCount = new client.Gauge({
 });
 register.registerMetric(schedulerSchedulesCount);
 
-// Function to refresh dynamic queue and worker gauges before scrape 
+// --- Traffic Protection, Idempotency & Recovery Metrics ---
+const backpressureRejectionsTotal = new client.Counter({
+  name: "backpressure_rejections_total",
+  help: "Total number of job submissions rejected due to queue backpressure (503)",
+});
+register.registerMetric(backpressureRejectionsTotal);
+
+const idempotencyEventsTotal = new client.Counter({
+  name: "idempotency_events_total",
+  help: "Total number of idempotency key checks grouped by outcome",
+  labelNames: ["outcome"], // hit, conflict, miss
+});
+register.registerMetric(idempotencyEventsTotal);
+
+const rateLimitBlockedTotal = new client.Counter({
+  name: "rate_limit_blocked_total",
+  help: "Total number of requests blocked by sliding-window rate limiter (429)",
+  labelNames: ["prefix"],
+});
+register.registerMetric(rateLimitBlockedTotal);
+
+const orphanJobsRecoveredTotal = new client.Counter({
+  name: "orphan_jobs_recovered_total",
+  help: "Total number of stuck PENDING jobs re-enqueued by the orphan sweeper",
+});
+register.registerMetric(orphanJobsRecoveredTotal);
+
+const orphanSweeperErrorsTotal = new client.Counter({
+  name: "orphan_sweeper_errors_total",
+  help: "Total number of errors encountered during orphan job recovery runs",
+});
+register.registerMetric(orphanSweeperErrorsTotal);
+
+// Function to refresh dynamic queue and worker gauges before scrape
 const updateDynamicGauges = async () => {
   try {
-    const [waiting, active, delayed, failed, completed] = await Promise.all([
-      jobQueue.getWaitingCount(),
-      jobQueue.getActiveCount(),
-      jobQueue.getDelayedCount(),
-      jobQueue.getFailedCount(),
-      jobQueue.getCompletedCount(),
-    ]);
+    const [waiting, active, delayed, failed, completed] = await withGaugeTimeout(
+      Promise.all([
+        jobQueue.getWaitingCount(),
+        jobQueue.getActiveCount(),
+        jobQueue.getDelayedCount(),
+        jobQueue.getFailedCount(),
+        jobQueue.getCompletedCount(),
+      ]),
+    );
 
     queueJobCount.set({ queue: jobQueue.name, state: "waiting" }, waiting);
     queueJobCount.set({ queue: jobQueue.name, state: "active" }, active);
@@ -104,7 +155,7 @@ const updateDynamicGauges = async () => {
     queueJobCount.set({ queue: jobQueue.name, state: "failed" }, failed);
     queueJobCount.set({ queue: jobQueue.name, state: "completed" }, completed);
 
-    const workers = await getActiveWorker();
+    const workers = await withGaugeTimeout(getActiveWorker());
     activeWorkersCount.set(Array.isArray(workers) ? workers.length : 0);
 
     if (mongoose.connection.readyState === 1) {
@@ -122,7 +173,7 @@ const updateDynamicGauges = async () => {
       }
     }
   } catch (err) {
-    // Fail silently if queue or redis is connecting
+    logger.warn({ err }, "[Metrics] Failed to refresh dynamic gauges");
   }
 };
 
@@ -138,5 +189,10 @@ module.exports = {
   schedulerTickDuration,
   schedulerTriggerLag,
   schedulerSchedulesCount,
+  backpressureRejectionsTotal,
+  idempotencyEventsTotal,
+  rateLimitBlockedTotal,
+  orphanJobsRecoveredTotal,
+  orphanSweeperErrorsTotal,
   updateDynamicGauges,
 };

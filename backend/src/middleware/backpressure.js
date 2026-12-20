@@ -1,6 +1,7 @@
 const { jobQueue } = require("../queues/job.queue");
 const env = require("../config/env");
 const logger = require("../utils/logger");
+const { backpressureRejectionsTotal } = require("../utils/metrics");
 
 const backpressureGuard = async (req, res, next) => {
   const log = req.log || logger;
@@ -11,6 +12,7 @@ const backpressureGuard = async (req, res, next) => {
     const waitingCount = await jobQueue.getWaitingCount();
 
     if (waitingCount > maxCapacity) {
+      backpressureRejectionsTotal.inc();
       log.warn(
         { waitingCount, maxCapacity },
         `[Backpressure] Queue Overload Detected! Waiting Jobs: ${waitingCount}/${maxCapacity}`

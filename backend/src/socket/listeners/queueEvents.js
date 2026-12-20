@@ -3,6 +3,26 @@ const bullMQConnection = require("../../config/queueConnection");
 const { QUEUE_NAME } = require("../../queues/job.queue");
 const Job = require("../../models/job");
 const logger = require("../../utils/logger");
+const {
+  jobsProcessedTotal,
+  jobExecutionDuration,
+} = require("../../utils/metrics");
+
+const recordJobExecutionMetrics = (dbJob, statusLabel, endTime) => {
+  const jobType = dbJob?.type || "unknown";
+  jobsProcessedTotal.inc({ job_type: jobType, status: statusLabel });
+
+  if (dbJob?.startedAt) {
+    const startMs = new Date(dbJob.startedAt).getTime();
+    const endMs = endTime ? new Date(endTime).getTime() : Date.now();
+    if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
+      jobExecutionDuration.observe(
+        { job_type: jobType, status: statusLabel },
+        (endMs - startMs) / 1000,
+      );
+    }
+  }
+};
 
 const startQueueEventListener = (io) => {
   const queueEvents = new QueueEvents(QUEUE_NAME, {
@@ -39,8 +59,10 @@ const startQueueEventListener = (io) => {
   queueEvents.on("completed", async ({ jobId, returnvalue }) => {
     try {
       const dbJob = await Job.findOne({ jobId }).select(
-        "userId completedAt status",
+        "userId type startedAt completedAt status",
       );
+      recordJobExecutionMetrics(dbJob, "completed", dbJob?.completedAt);
+
       if (dbJob?.userId) {
         io.to(`user:${dbJob.userId}`).emit("job:updated", {
           jobId,
@@ -64,7 +86,7 @@ const startQueueEventListener = (io) => {
   queueEvents.on("failed", async ({ jobId, failedReason }) => {
     try {
       const dbJob = await Job.findOne({ jobId }).select(
-        "userId status attempts maxAttempts",
+        "userId type status attempts maxAttempts startedAt failedAt",
       );
 
       // Stop if the job does not exist in the database
@@ -84,6 +106,12 @@ const startQueueEventListener = (io) => {
           : dbJob.attempts >= (dbJob.maxAttempts || 3)
             ? "DEAD"
             : "RETRYING";
+
+      recordJobExecutionMetrics(
+        dbJob,
+        resolvedStatus === "DEAD" ? "dead" : "failed",
+        dbJob.failedAt,
+      );
 
       if (dbJob.userId) {
         io.to(`user:${dbJob.userId}`).emit("job:updated", {
