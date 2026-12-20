@@ -11,10 +11,11 @@
 3. [Monitoring & Observability (Prometheus & Grafana)](#3-monitoring--observability-prometheus--grafana)
 4. [Structured Logging & Tracing (Pino)](#4-structured-logging--tracing-pino)
 5. [Automated Testing Suite (Vitest)](#5-automated-testing-suite-vitest)
-6. [Load & Performance Testing (k6)](#6-load--performance-testing-k6)
-7. [Containerization & Scaling (Docker & Cloud)](#7-containerization--scaling-docker--cloud)
-8. [Operational Runbook (Troubleshooting Recipes)](#8-operational-runbook-troubleshooting-recipes)
-9. [DevOps Quick Command Reference](#9-devops-quick-command-reference)
+6. [CI/CD Pipeline (GitHub Actions)](#6-cicd-pipeline-github-actions)
+7. [Load & Performance Testing (k6)](#7-load--performance-testing-k6)
+8. [Containerization & Scaling (Docker & Cloud)](#8-containerization--scaling-docker--cloud)
+9. [Operational Runbook (Troubleshooting Recipes)](#9-operational-runbook-troubleshooting-recipes)
+10. [DevOps Quick Command Reference](#10-devops-quick-command-reference)
 
 ---
 
@@ -299,54 +300,39 @@ Now, if job `6612a8...` fails, you can search for `jobId: "6612a8..."` and see i
 
 Tests ensure that when you change code or refactor a service, you don't accidentally break authentication, rate limiting, or queue processing.
 
-- **Test Runner**: [Vitest](https://vitest.dev/) (native ESM test runner) + [Supertest](https://github.com/ladjs/supertest) (for HTTP assertions).
-- **Config**: [`backend/vitest.config.mjs`](file:///d:/Backend/Backend%20Projects/Distributed%20Job%20Processing%20Platform/backend/vitest.config.mjs).
-- **Zero Cloud Dependencies**: All Redis and MongoDB calls are mocked. Tests run 100% locally in isolated worker threads.
+- **Test Runner**: [Vitest](https://vitest.dev/) + [Supertest](https://github.com/ladjs/supertest) (backend) and Vitest + React Testing Library (frontend).
+- **Config**: [`backend/vitest.config.mjs`](backend/vitest.config.mjs) and [`frontend/vitest.config.js`](frontend/vitest.config.js).
+- **Redis Requirement for `/metrics`**: Most tests mock Redis/MongoDB, but the `/metrics` integration tests (`devops.reliability.test.js` and `health.routes.test.js`) query BullMQ counts through `ioredis` (`maxRetriesPerRequest: null`), so they require a reachable Redis server on `127.0.0.1:6379` (or `REDIS_URL`). CI automatically starts a `redis:7-alpine` service container.
 
 ### Quick Commands
 
 ```bash
-# Run all 161 tests once
+# Run all backend unit & integration tests (33 files)
 npm --prefix backend test
 
-# Run tests in watch mode (re-runs automatically on file save)
+# Run backend tests in watch mode
 npm --prefix backend run test:watch
+
+# Run all frontend tests (5 files)
+npm --prefix frontend test
 ```
 
-### Complete Test Breakdown (161 Tests)
+### Repository Test File Breakdown
 
-```text
- ✓ tests/unit/middleware/auth.test.js (6 tests)
- ✓ tests/unit/middleware/rateLimiter.test.js (3 tests)
- ✓ tests/unit/middleware/idempotency.test.js (5 tests)
- ✓ tests/unit/middleware/backpressure.test.js (3 tests)
- ✓ tests/unit/middleware/validateRequest.test.js (6 tests)
- ✓ tests/unit/socket/auth.middleware.test.js (5 tests)
- ✓ tests/unit/socket/jobHandler.test.js (8 tests)
- ✓ tests/unit/socket/queueEvents.test.js (9 tests)
- ✓ tests/unit/socket/socketIndex.test.js (5 tests)
- ✓ tests/unit/services/jobService.test.js (9 tests)
- ✓ tests/unit/services/scheduleService.test.js (6 tests)
- ✓ tests/unit/services/dlqService.test.js (5 tests)
- ✓ tests/unit/services/monitoringService.test.js (3 tests)
- ✓ tests/unit/scheduler/schedulerEngine.test.js (5 tests)
- ✓ tests/unit/processors/email.processor.test.js (8 tests)
- ✓ tests/unit/utils/cronHelper.test.js (7 tests)
- ✓ tests/unit/utils/jwt.test.js (4 tests)
- ✓ tests/unit/utils/lock.test.js (6 tests)
- ✓ tests/unit/utils/metrics.test.js (3 tests)
- ✓ tests/unit/utils/timeout.test.js (4 tests)
- ✓ tests/integration/auth.routes.test.js (12 tests)
- ✓ tests/integration/job.routes.test.js (11 tests)
- ✓ tests/integration/schedule.routes.test.js (6 tests)
- ✓ tests/integration/dlq.routes.test.js (7 tests)
- ✓ tests/integration/monitoring.routes.test.js (5 tests)
- ✓ tests/integration/health.routes.test.js (4 tests)
- ✓ tests/integration/socket.events.test.js (6 tests)
-
- Test Files  27 passed (27)
-      Tests  161 passed (161)
-```
+- **Backend Unit Tests (`backend/tests/unit/`, 24 files)**:
+  - `cron/`: `orphanJobSweeper.test.js`
+  - `middleware/`: `auth.test.js`, `backpressure.test.js`, `idempotency.test.js`, `rateLimiter.test.js`, `validateRequest.test.js`
+  - `models/`: `models.validation.test.js`
+  - `processors/`: `email.processor.test.js`
+  - `scheduler/`: `schedulerEngine.test.js`
+  - `services/`: `dlqService.test.js`, `jobService.test.js`, `monitoringService.test.js`, `scheduleService.test.js`
+  - `socket/`: `auth.middleware.test.js`, `jobHandler.test.js`, `queueEvents.test.js`, `socketIndex.test.js`
+  - `utils/`: `cronHelper.test.js`, `heartBeat.test.js`, `jwt.test.js`, `lock.test.js`, `metrics.test.js`, `timeout.test.js`
+  - `worker/`: `jobWorker.test.js`
+- **Backend Integration Tests (`backend/tests/integration/`, 9 files)**:
+  - `auth.routes.test.js`, `devops.reliability.test.js`, `dlq.routes.test.js`, `health.routes.test.js`, `job.routes.test.js`, `monitoring.routes.test.js`, `schedule.routes.test.js`, `socket.events.test.js`, `workflows.e2e.test.js`
+- **Frontend Tests (`frontend/src/tests/`, 5 files)**:
+  - `api.test.js`, `auth.test.jsx`, `jobs.test.jsx`, `monitoring_and_schedules.test.jsx`, `socketContext.test.jsx`
 
 #### Unit Tests (`backend/tests/unit/`)
 Tests individual functions and middleware in complete isolation:
@@ -389,7 +375,42 @@ Spins up the Express application and sends real simulated HTTP and WebSocket req
 
 ---
 
-## 6. Load & Performance Testing (k6)
+## 6. CI/CD Pipeline (GitHub Actions)
+
+Automated testing, build verification, and Render deployments are configured under `.github/workflows/`.
+
+```mermaid
+flowchart LR
+    Push["Push / PR to main"] --> CI["CI Workflow (.github/workflows/ci.yml)"]
+    CI --> BT["Backend Tests (Node 20 + redis:7-alpine)"]
+    CI --> FT["Frontend Tests & Build (Node 22)"]
+    BT --> DB["Docker Build Check (backend/Dockerfile)"]
+    CI -->|"conclusion=success & event=push"| CD["CD Workflow (.github/workflows/cd.yaml)"]
+    CD --> API["POST RENDER_API_DEPLOY_HOOK"]
+    CD --> WRK["POST RENDER_WORKER_DEPLOY_HOOK"]
+    API --> HC["Poll API_HEALTH_URL (18 x 10s for 'OK')"]
+```
+
+### Continuous Integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
+- Triggers on `push` and `pull_request` to `main`, with `concurrency` (`cancel-in-progress: true`).
+- **`backend-tests`**: Starts a `redis:7-alpine` service container on port `6379` (`redis-cli ping` health check), runs `npm ci`, `npm test`, and `npm audit --audit-level=high` on Node 20.
+- **`frontend-tests-and-build`**: Runs `npm ci`, `npm test`, `npm run build`, and `npm audit --audit-level=high` on Node 22.
+- **`docker-build`**: Depends on `backend-tests`; verifies `backend/Dockerfile` builds using Docker Buildx with GitHub Actions cache (`type=gha`, `mode=max`).
+
+### Continuous Deployment ([`.github/workflows/cd.yaml`](.github/workflows/cd.yaml))
+- Triggers via `workflow_run` when the `CI` workflow finishes on `main`.
+- Guard condition ensures deployments only run on merged pushes, never PRs:
+  ```yaml
+  if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+  ```
+- Uses the `production` GitHub Environment and requires these secrets:
+  - `RENDER_API_DEPLOY_HOOK`
+  - `RENDER_WORKER_DEPLOY_HOOK`
+  - `API_HEALTH_URL` (polled up to 18 times every 10s for uppercase `"OK"`, matching `backend/src/app.js`)
+
+---
+
+## 7. Load & Performance Testing (k6)
 
 ### What is Load Testing?
 Load testing means bombarding your server with simulated traffic to see:
@@ -448,7 +469,7 @@ k6 run -e BASE_URL=https://your-api.onrender.com backend/tests/load/smoke.js
 
 ---
 
-## 7. Containerization & Scaling (Docker & Cloud)
+## 8. Containerization & Scaling (Docker & Cloud)
 
 ### Run Everything with Docker Compose
 
@@ -503,11 +524,11 @@ When moving to the cloud, each part of the platform is hosted on specialized inf
 
 > 💡 **The Free-Tier Worker Trick ($0 vs $7/mo)**:  
 > Render charges \$7/month for dedicated "Background Worker" instances because they don't have open HTTP ports.  
-> To keep this project **100% free**, our worker code embeds a tiny HTTP server on port `10000` that simply responds `{"status": "worker-online"}`. This allows us to deploy workers as **Render Web Services** on the free tier! You can use a free pinging service like [cron-job.org](https://cron-job.org) to ping port 10000 every 10 minutes to prevent Render from putting the free instance to sleep.
+> To keep this project **100% free**, our worker code embeds a tiny HTTP server on port `10000` that responds with `{"status": "ok", "workerId": "...", "concurrency": 5, "uptime": ..., "pid": ...}` (`backend/src/worker.js`). This allows us to deploy workers as **Render Web Services** on the free tier! You can use a free pinging service like [cron-job.org](https://cron-job.org) to ping port 10000 every 10 minutes to prevent Render from putting the free instance to sleep.
 
 ---
 
-## 8. Operational Runbook (Troubleshooting Recipes)
+## 9. Operational Runbook (Troubleshooting Recipes)
 
 When an alert triggers or something goes wrong, follow these battle-tested recipes:
 
@@ -589,14 +610,15 @@ When an alert triggers or something goes wrong, follow these battle-tested recip
 
 ---
 
-## 9. DevOps Quick Command Reference
+## 10. DevOps Quick Command Reference
 
 Bookmark this table for everyday commands across testing, monitoring, and operations:
 
 | Category | Command | Description |
 |---|---|---|
-| **Automated Tests** | `npm --prefix backend test` | Run all 161 unit & integration tests once |
-| **Automated Tests** | `npm --prefix backend run test:watch` | Run tests in interactive watch mode |
+| **Automated Tests** | `npm --prefix backend test` | Run all 33 backend unit & integration test files |
+| **Automated Tests** | `npm --prefix backend run test:watch` | Run backend tests in interactive watch mode |
+| **Automated Tests** | `npm --prefix frontend test` | Run all 5 frontend test files |
 | **Load Testing** | `npm run test:load:smoke` | Run light sanity smoke test (3 VUs) |
 | **Load Testing** | `npm run test:load:jobs` | Run job ingestion throughput benchmark |
 | **Load Testing** | `npm run test:load:rate-limit` | Test rate limiter DDoS protection |
