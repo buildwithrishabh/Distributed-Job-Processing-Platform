@@ -1,0 +1,35 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy-production:
+    name: Deploy to Render
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run_event == 'push' }}
+    environment: production
+    steps:
+      - name: Trigger API deploy
+        run: curl -fsSL -X POST "${{ secrets.RENDER_API_DEPLOY_HOOK }}"
+
+      - name: Trigger Worker deploy
+        run: curl -fsSL -X POST "${{ secrets.RENDER_WORKER_DEPLOY_HOOK }}"
+
+      - name: Wait & verify API Health
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsSL "${{ secrets.API_HEALTH_URL }}" | grep -q "OK"; then
+              echo "API is healthy!"
+              exit 0
+            fi
+
+            echo "Waiting for API... ($i/18)"
+            sleep 10
+          done
+
+          echo "API health check failed!"
+          exit 1
