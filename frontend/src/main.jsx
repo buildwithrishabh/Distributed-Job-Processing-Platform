@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AlertCircle,
+  ArrowLeft,
   BookOpen,
   Check,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
+  Monitor,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -45,7 +47,7 @@ function readInitialSidebarState() {
   return "expanded";
 }
 
-function DashboardShell({ user, onSignOut }) {
+function DashboardShell({ user, onSignOut, onGoHome }) {
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarState, setSidebarState] = useState(readInitialSidebarState);
@@ -222,6 +224,45 @@ function DashboardShell({ user, onSignOut }) {
 
   return (
     <div className="dashboard-root">
+    <section
+      className="mobile-desktop-notice"
+      aria-label="Desktop recommended notice"
+    >
+      <div className="mobile-desktop-card">
+        <div className="mobile-desktop-brand">
+          <div className="brand-mark">Q</div>
+          <span className="brand-label">
+            queue<span className="brand-dot">.</span>
+          </span>
+        </div>
+        <div className="mobile-desktop-icon" aria-hidden="true">
+          <Monitor size={28} strokeWidth={1.75} />
+        </div>
+        <h1>Use desktop for a better experience</h1>
+        <p>
+          The dashboard is built for larger screens. Please switch to a desktop
+          device to manage jobs, schedules, and workers.
+        </p>
+        <div className="mobile-desktop-actions">
+          <button
+            type="button"
+            className="mobile-desktop-btn primary"
+            onClick={onGoHome}
+          >
+            <ArrowLeft size={16} />
+            <span>Back to Home</span>
+          </button>
+          <button
+            type="button"
+            className="mobile-desktop-btn secondary"
+            onClick={onSignOut}
+          >
+            <LogOut size={16} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </section>
     <div className={`app-shell sidebar-${sidebarState}`}>
       <div className="home-ambient" aria-hidden="true" />
       <aside
@@ -564,6 +605,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [authView, setAuthView] = useState("home");
+  const [showHome, setShowHome] = useState(false);
 
   useEffect(() => {
     api
@@ -576,6 +618,7 @@ function App() {
   useEffect(() => {
     const handleUnauthorized = () => {
       setUser(null);
+      setShowHome(false);
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
@@ -584,6 +627,7 @@ function App() {
   const signOut = async () => {
     await api.logout().catch(() => {});
     setUser(null);
+    setShowHome(false);
     setAuthView("home");
   };
 
@@ -610,9 +654,17 @@ function App() {
     );
   }
 
+  if (showHome) {
+    return <HomePage onNavigateAuth={() => setShowHome(false)} />;
+  }
+
   return (
     <SocketProvider user={user}>
-      <DashboardShell user={user} onSignOut={signOut} />
+      <DashboardShell
+        user={user}
+        onSignOut={signOut}
+        onGoHome={() => setShowHome(true)}
+      />
     </SocketProvider>
   );
 }

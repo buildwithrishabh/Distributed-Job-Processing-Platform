@@ -7726,3 +7726,131 @@ html {
   }
 
 }
+
+/* Mobile dashboard gate: keep landing page accessible, show notice on dashboard only */
+.mobile-desktop-notice {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dashboard-root .app-shell {
+    display: none;
+  }
+
+  .dashboard-root .mobile-desktop-notice {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    background: var(--bg);
+    background-image: radial-gradient(
+      ellipse 80% 50% at 50% 0%,
+      rgba(52, 211, 153, 0.1),
+      transparent 70%
+    );
+  }
+
+  .mobile-desktop-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 32px 24px;
+    border-radius: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+  }
+
+  .mobile-desktop-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .mobile-desktop-brand .brand-label {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-strong);
+  }
+
+  .mobile-desktop-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+  }
+
+  .mobile-desktop-card h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-strong);
+  }
+
+  .mobile-desktop-card p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 32ch;
+  }
+
+  .mobile-desktop-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .mobile-desktop-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .mobile-desktop-btn.primary {
+    background: var(--primary);
+    color: #090a0f;
+    border: 1px solid transparent;
+  }
+
+  .mobile-desktop-btn.primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .mobile-desktop-btn.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+  }
+
+  .mobile-desktop-btn.secondary:hover {
+    background: var(--panel-elevated);
+    color: var(--ink-strong);
+  }
+}
