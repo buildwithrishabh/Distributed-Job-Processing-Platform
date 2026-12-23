@@ -7854,3 +7854,19 @@ html {
     color: var(--ink-strong);
   }
 }
+
+/* Polish pass: stable numeric alignment, nowrap table headers, and crisp focus states */
+.dashboard-root thead th {
+  white-space: nowrap;
+}
+
+.dashboard-root .detail-field .mono,
+.dashboard-root .mobile-kv-item .mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-clear-trigger-btn:focus-visible,
+.drawer-copy-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

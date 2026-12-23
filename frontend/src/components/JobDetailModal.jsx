@@ -32,11 +32,15 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
 
   const { socket, subscribeToJob, unsubscribeFromJob } = useSocket();
 
-  useEffect(() => {
+  const loadJob = () => {
     setJob(null);
     setError("");
     setLiveProgress(null);
     api.job(id).then(setJob).catch((e) => setError(errorText(e)));
+  };
+
+  useEffect(() => {
+    loadJob();
   }, [id]);
 
   useEffect(() => {
@@ -263,7 +267,7 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
 
         <div className="drawer-body">
           {error ? (
-            <ErrorPanel message={error} />
+            <ErrorPanel message={error} onRetry={loadJob} />
           ) : !job ? (
             <LoadingRows />
           ) : (

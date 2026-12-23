@@ -111,6 +111,8 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
+      const firstInvalid = Object.keys(nextErrors)[0];
+      document.getElementById(`auth-${firstInvalid}`)?.focus();
       return;
     }
 

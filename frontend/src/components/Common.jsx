@@ -3,27 +3,9 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
-  Laptop,
   X,
 } from "lucide-react";
 import { STATUS_OPTIONS } from "../utils";
-
-export function MobileDesktopOnlyNotice() {
-  return (
-    <div className="mobile-gate-overlay">
-      <div className="mobile-gate-card">
-        <div className="mobile-gate-icon-box">
-          <Laptop size={32} strokeWidth={1.8} />
-        </div>
-        <h2 className="mobile-gate-title">Desktop experience required</h2>
-        <p className="mobile-gate-subtitle">
-          Please open this dashboard on a laptop or desktop screen. The distributed queue
-          and worker console is optimized for larger displays.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export function PageHeading({ eyebrow, title, description, action }) {
   return (
@@ -77,7 +59,7 @@ export function ErrorPanel({ message, onRetry }) {
         <p>{message}</p>
       </div>
       {onRetry && (
-        <button className="button secondary small" onClick={onRetry}>
+        <button type="button" className="button secondary small" onClick={onRetry}>
           Try again
         </button>
       )}

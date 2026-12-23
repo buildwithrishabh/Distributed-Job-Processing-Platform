@@ -196,12 +196,14 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             <Search size={14} />
             <input
               type="text"
+              aria-label="Search schedules"
               placeholder="Search schedules..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
               <button
+                type="button"
                 className="icon-button"
                 aria-label="Clear search"
                 style={{ width: 20, height: 20 }}
@@ -232,6 +234,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
             </span>
             {(search || status) && (
               <button
+                type="button"
                 className="text-button clear-filters"
                 onClick={() => {
                   setSearch("");

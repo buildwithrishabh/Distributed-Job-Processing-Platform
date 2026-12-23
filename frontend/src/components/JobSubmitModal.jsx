@@ -84,6 +84,8 @@ export function JobSubmitModal({ onClose, onCreated }) {
     const nextErrors = validate();
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
+      const firstInvalid = Object.keys(nextErrors)[0];
+      document.querySelector(`#create-job-form [name="${firstInvalid}"]`)?.focus();
       return;
     }
 
@@ -204,6 +206,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 }
               >
                 <input
+                  id="job-to-input"
                   name="to"
                   type="email"
                   required
@@ -211,12 +214,17 @@ export function JobSubmitModal({ onClose, onCreated }) {
                   placeholder="name@example.com"
                   value={to}
                   aria-invalid={Boolean(fieldErrors.to)}
+                  aria-describedby={fieldErrors.to ? "job-to-error" : undefined}
                   onChange={(e) => {
                     setTo(e.target.value);
                     if (fieldErrors.to) setFieldErrors((p) => ({ ...p, to: "" }));
                   }}
                 />
-                {fieldErrors.to && <span className="field-error-text">{fieldErrors.to}</span>}
+                {fieldErrors.to && (
+                  <span id="job-to-error" className="field-error-text" role="alert">
+                    {fieldErrors.to}
+                  </span>
+                )}
               </Field>
               <Field
                 label={
@@ -226,19 +234,23 @@ export function JobSubmitModal({ onClose, onCreated }) {
                 }
               >
                 <input
+                  id="job-subject-input"
                   name="subject"
                   required
                   disabled={busy}
                   placeholder="Your email subject"
                   value={subject}
                   aria-invalid={Boolean(fieldErrors.subject)}
+                  aria-describedby={fieldErrors.subject ? "job-subject-error" : undefined}
                   onChange={(e) => {
                     setSubject(e.target.value);
                     if (fieldErrors.subject) setFieldErrors((p) => ({ ...p, subject: "" }));
                   }}
                 />
                 {fieldErrors.subject && (
-                  <span className="field-error-text">{fieldErrors.subject}</span>
+                  <span id="job-subject-error" className="field-error-text" role="alert">
+                    {fieldErrors.subject}
+                  </span>
                 )}
               </Field>
             </div>
