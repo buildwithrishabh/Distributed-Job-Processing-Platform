@@ -6,8 +6,8 @@ import {
   Plus,
   Settings2,
   Shield,
-  Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
@@ -47,10 +47,10 @@ export function JobSubmitModal({ onClose, onCreated }) {
       setPriority(5);
     } else if (type === "report") {
       setTo("analytics@example.com");
-      setSubject("Weekly Job Throughput Digest");
-      setBody("99.98% SLA reached. 1,420,000 jobs completed this week.");
-      setHtml("<p>Weekly Summary: <strong>1,420,000 jobs completed</strong></p>");
-      setText("Weekly Summary: 1,420,000 jobs completed");
+      setSubject("Weekly Job Throughput Digest (Sample)");
+      setBody("Sample weekly summary email generated for testing the background worker.");
+      setHtml("<p>Sample weekly summary email for testing the background worker.</p>");
+      setText("Sample weekly summary email for testing the background worker.");
       setPriority(2);
     }
   };
@@ -167,7 +167,7 @@ export function JobSubmitModal({ onClose, onCreated }) {
 
           <div className="template-pills">
             <span className="template-pills-label">
-              <Sparkles size={12} /> Quick templates:
+              <Zap size={12} /> Quick templates:
             </span>
             <button
               type="button"

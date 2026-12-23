@@ -67,6 +67,86 @@ export function ErrorPanel({ message, onRetry }) {
   );
 }
 
+export function ConfirmModal({
+  title,
+  description,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  danger = true,
+  busy = false,
+  onConfirm,
+  onCancel,
+}) {
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !busy) {
+        event.preventDefault();
+        event.stopPropagation();
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [busy, onCancel]);
+
+  return (
+    <div
+      className="overlay modal-center"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
+    >
+      <div
+        className="modal-dialog confirm-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-modal-title"
+        aria-describedby="confirm-modal-desc"
+      >
+        <div className="modal-header">
+          <div className="modal-title-wrap">
+            <h2 id="confirm-modal-title">{title}</h2>
+          </div>
+          <button
+            type="button"
+            className="icon-button bordered"
+            onClick={onCancel}
+            disabled={busy}
+            aria-label="Close confirmation"
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <p id="confirm-modal-desc" className="confirm-modal-copy">
+            {description}
+          </p>
+        </div>
+        <div className="modal-footer">
+          <div className="modal-footer-actions">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={onCancel}
+              disabled={busy}
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              className={`button ${danger ? "danger" : "primary"}`}
+              onClick={onConfirm}
+              disabled={busy}
+            >
+              {confirmLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StatusDropdown({ value, onChange, options = STATUS_OPTIONS, entity = "jobs" }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);

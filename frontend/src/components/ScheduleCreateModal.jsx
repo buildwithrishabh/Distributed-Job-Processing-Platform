@@ -6,8 +6,8 @@ import {
   Plus,
   Settings2,
   Shield,
-  Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { api } from "../api";
 import { errorText } from "../utils";
@@ -220,7 +220,7 @@ export function ScheduleCreateModal({ onClose, onCreated }) {
 
           <div className="template-pills">
             <span className="template-pills-label">
-              <Sparkles size={12} /> Quick templates:
+              <Zap size={12} /> Quick templates:
             </span>
             <button
               type="button"

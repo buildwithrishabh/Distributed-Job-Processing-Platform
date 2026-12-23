@@ -18,7 +18,7 @@ import {
 import { api } from "../api";
 import { useSocket } from "../context/SocketContext";
 import { errorText, fmtDate, shortId } from "../utils";
-import { ErrorPanel, PageHeading, StatusDropdown } from "./Common";
+import { ConfirmModal, ErrorPanel, PageHeading, StatusDropdown } from "./Common";
 import { EmptyState, LoadingRows, Pagination } from "./JobsTable";
 import { Metric } from "./MetricsCards";
 
@@ -67,6 +67,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [confirmState, setConfirmState] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
   const { socket } = useSocket();
@@ -113,12 +114,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
     return () => clearInterval(interval);
   }, [load]);
 
-  const runAction = async (event, scheduleId, actionFn, successMsg) => {
-    event.stopPropagation();
-    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
-      const action = actionFn === api.deleteSchedule ? "delete" : "cancel";
-      if (!window.confirm(`Are you sure you want to ${action} this schedule?`)) return;
-    }
+  const executeAction = async (scheduleId, actionFn, successMsg) => {
     setBusyId(scheduleId);
     try {
       await actionFn(scheduleId);
@@ -128,7 +124,28 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
       notify(errorText(e), "error");
     } finally {
       setBusyId("");
+      setConfirmState(null);
     }
+  };
+
+  const runAction = async (event, scheduleId, actionFn, successMsg, scheduleName = "") => {
+    event.stopPropagation();
+    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
+      const isDelete = actionFn === api.deleteSchedule;
+      const targetName = scheduleName || shortId(scheduleId);
+      setConfirmState({
+        title: isDelete ? "Delete schedule?" : "Cancel schedule?",
+        description: isDelete
+          ? `This will permanently delete "${targetName}" and remove it from your workspace.`
+          : `This will cancel "${targetName}" so no future jobs are triggered.`,
+        confirmLabel: isDelete ? "Delete schedule" : "Cancel schedule",
+        scheduleId,
+        actionFn,
+        successMsg,
+      });
+      return;
+    }
+    await executeAction(scheduleId, actionFn, successMsg);
   };
 
   const allSchedules = data?.schedules || [];
@@ -392,7 +409,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                                 title="Cancel schedule"
                                 aria-label="Cancel schedule"
                                 onClick={(e) =>
-                                  runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
+                                  runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.", s.name)
                                 }
                               >
                                 <X size={12} />
@@ -400,10 +417,11 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                             )}
                             {["COMPLETED", "CANCELLED"].includes(s.status) && (
                               <button
+                                type="button"
                                 className="button small danger"
                                 disabled={busyId === s.scheduleId}
                                 onClick={(e) =>
-                                  runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
+                                  runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.", s.name)
                                 }
                               >
                                 <Trash2 size={12} /> Delete
@@ -422,24 +440,21 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
               {filtered.map((s) => {
                 const rel = s.status === "ACTIVE" ? formatRelative(s.nextRunAt, now) : "";
                 return (
-                  <div
+                  <article
                     key={s.scheduleId}
                     className="mobile-data-card mobile-schedule-card"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open schedule ${s.name || s.scheduleId}`}
-                    onClick={() => onSelectSchedule(s.scheduleId)}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        onSelectSchedule(s.scheduleId);
-                      }
-                    }}
                   >
                     <div className="mobile-card-top">
                       <div className="mobile-card-id">
-                        <strong title={s.name}>{s.name}</strong>
+                        <button
+                          type="button"
+                          className="mobile-card-open-btn"
+                          title={s.name}
+                          aria-label={`Open schedule ${s.name || s.scheduleId}`}
+                          onClick={() => onSelectSchedule(s.scheduleId)}
+                        >
+                          {s.name}
+                        </button>
                         <span className="priority">{s.scheduleType}</span>
                       </div>
                       <span className={`status status-${statusKind(s.status)}`}>
@@ -461,14 +476,14 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                       <span>Next: {fmtDate(s.nextRunAt)}{rel ? ` (${rel})` : ""}</span>
                       <span>Runs: <b className="mono">{s.runCount ?? 0}</b></span>
                     </div>
-                    <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <div className="mobile-card-actions">
                       {s.status === "ACTIVE" && (
                         <button
                           type="button"
                           className="button small secondary"
                           disabled={busyId === s.scheduleId}
                           onClick={(e) =>
-                            runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.")
+                            runAction(e, s.scheduleId, api.pauseSchedule, "Schedule paused.", s.name)
                           }
                         >
                           <Pause size={12} /> Pause
@@ -480,7 +495,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                           className="button small primary"
                           disabled={busyId === s.scheduleId}
                           onClick={(e) =>
-                            runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.")
+                            runAction(e, s.scheduleId, api.resumeSchedule, "Schedule resumed.", s.name)
                           }
                         >
                           <Play size={12} /> Resume
@@ -492,7 +507,7 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                           className="button small danger"
                           disabled={busyId === s.scheduleId}
                           onClick={(e) =>
-                            runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.")
+                            runAction(e, s.scheduleId, api.cancelSchedule, "Schedule cancelled.", s.name)
                           }
                         >
                           <X size={12} /> Cancel
@@ -504,14 +519,14 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
                           className="button small danger"
                           disabled={busyId === s.scheduleId}
                           onClick={(e) =>
-                            runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.")
+                            runAction(e, s.scheduleId, api.deleteSchedule, "Schedule deleted.", s.name)
                           }
                         >
                           <Trash2 size={12} /> Delete
                         </button>
                       )}
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -530,6 +545,23 @@ export function SchedulesView({ onSelectSchedule, onCreate, notify }) {
       <p className="footnote">
         <Shield size={13} /> Protected by Redis distributed locks, MongoDB atomic claims, and deterministic idempotency keys.
       </p>
+
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          description={confirmState.description}
+          confirmLabel={confirmState.confirmLabel}
+          busy={busyId === confirmState.scheduleId}
+          onConfirm={() =>
+            executeAction(
+              confirmState.scheduleId,
+              confirmState.actionFn,
+              confirmState.successMsg,
+            )
+          }
+          onCancel={() => setConfirmState(null)}
+        />
+      )}
     </>
   );
 }

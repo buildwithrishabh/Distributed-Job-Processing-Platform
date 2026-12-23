@@ -157,10 +157,10 @@ const SCENARIOS = {
 };
 
 const HERO_METRICS = [
-  { value: "< 5ms", label: "API enqueue latency", tag: "INGESTION" },
+  { value: "Async 202", label: "Non-blocking job ingestion", tag: "INGESTION" },
   { value: "3x Backoff", label: "Automatic retry & DLQ", tag: "RECOVERY" },
-  { value: "100% Atomic", label: "Redis locks & idempotency", tag: "CONSISTENCY" },
-  { value: "161 Tests", label: "Vitest unit & integration", tag: "VERIFIED" },
+  { value: "NX EX Locks", label: "Redis locks & idempotency", tag: "CONSISTENCY" },
+  { value: "222 Tests", label: "197 backend · 25 frontend", tag: "VERIFIED" },
 ];
 
 const CAPABILITIES = [
@@ -234,25 +234,7 @@ const ARCH_NODES = [
 ];
 
 function SpotlightCard({ children, className = "" }) {
-  const cardRef = useRef(null);
-
-  const handleMouseMove = (e) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
-
-  return (
-    <div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      className={`home-spotlight-card ${className}`}
-    >
-      {children}
-    </div>
-  );
+  return <div className={`home-spotlight-card ${className}`}>{children}</div>;
 }
 
 export function HomePage({ onNavigateAuth }) {
@@ -262,18 +244,8 @@ export function HomePage({ onNavigateAuth }) {
   const [running, setRunning] = useState(false);
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pageGlowing, setPageGlowing] = useState(false);
 
-  const pageRef = useRef(null);
   const timersRef = useRef([]);
-
-  const handlePageMouseMove = (e) => {
-    const el = pageRef.current;
-    if (!el) return;
-    el.style.setProperty("--hx", `${e.clientX}px`);
-    el.style.setProperty("--hy", `${e.clientY}px`);
-    if (!pageGlowing) setPageGlowing(true);
-  };
 
   const scenario = SCENARIOS[scenarioKey];
 
@@ -359,17 +331,7 @@ export function HomePage({ onNavigateAuth }) {
   const isFailedOutcome = simulateFailure && !running && activeStep === 3;
 
   return (
-    <div
-      ref={pageRef}
-      onMouseMove={handlePageMouseMove}
-      onMouseEnter={() => setPageGlowing(true)}
-      onMouseLeave={() => setPageGlowing(false)}
-      className={`home-page ${pageGlowing ? "is-glowing" : ""}`}
-    >
-      <div className="home-ambient" aria-hidden="true">
-        <div className="home-cursor-glow" />
-        <div className="home-cursor-grid" />
-      </div>
+    <div className="home-page">
 
       <header className="home-nav-wrap">
         <div className="home-nav">
@@ -456,16 +418,15 @@ export function HomePage({ onNavigateAuth }) {
           </div>
 
           <h1 className="home-hero-title">
-            Distributed jobs,{" "}
-            <span className="home-hero-highlight">executed at scale.</span>
+            Background jobs with{" "}
+            <span className="home-hero-highlight">retries, locks, and live status.</span>
           </h1>
 
           <p className="home-hero-sub">
-            A production-grade background job orchestration platform with{" "}
-            <strong>Redis distributed locks</strong>,{" "}
+            Express 5 API and BullMQ workers on Redis and MongoDB, with{" "}
             <strong>idempotent ingestion</strong>,{" "}
             <strong>timezone-aware cron scheduling</strong>, and{" "}
-            <strong>real-time WebSocket telemetry</strong>.
+            <strong>Socket.IO status updates</strong>.
           </p>
 
           <div className="home-hero-ctas">
@@ -474,10 +435,10 @@ export function HomePage({ onNavigateAuth }) {
               className="button primary home-cta-lg"
               onClick={() => onNavigateAuth("register")}
             >
-              Launch workspace <ArrowRight size={16} />
+              Create account <ArrowRight size={16} />
             </button>
             <a href="#pipeline" className="button home-cta-lg">
-              <Play size={14} /> Try live pipeline
+              <Play size={14} /> Try simulator
             </a>
           </div>
 
@@ -498,7 +459,7 @@ export function HomePage({ onNavigateAuth }) {
             <span className="eyebrow">INTERACTIVE SIMULATOR</span>
             <h2>Watch a job travel through the cluster</h2>
             <p>
-              Switch between execution modes and trigger a simulated run to inspect how{" "}
+              Illustrative walkthrough — timings below are simulated examples, not live benchmarks. Switch scenarios to inspect how{" "}
               <strong>queue.</strong> validates, locks, processes, and streams state transitions.
             </p>
           </div>
@@ -600,7 +561,7 @@ export function HomePage({ onNavigateAuth }) {
                         <div className="home-sim-step-copy">
                           <div className="home-sim-step-row">
                             <strong>{step.title}</strong>
-                            <span className="home-sim-latency mono">{step.latency}</span>
+                            <span className="home-sim-latency mono">~{step.latency}</span>
                           </div>
                           <span>{detailText}</span>
                         </div>
@@ -679,11 +640,11 @@ export function HomePage({ onNavigateAuth }) {
         {/* Capabilities Bento Grid */}
         <section id="capabilities" className="home-section home-reveal">
           <div className="home-section-head">
-            <span className="eyebrow">BUILT FOR PRODUCTION</span>
+            <span className="eyebrow">CORE GUARANTEES</span>
             <h2>Everything a distributed queue needs</h2>
             <p>
-              Engineered from the ground up for high-throughput ingestion, strict
-              fault-tolerance, and zero-blindspot observability.
+              Built-in protections from request validation and Redis locking to
+              dead-letter replay and Prometheus metrics.
             </p>
           </div>
 
@@ -749,11 +710,11 @@ export function HomePage({ onNavigateAuth }) {
 
         {/* Bottom CTA */}
         <section className="home-cta-banner home-reveal">
-          <span className="eyebrow">START ORCHESTRATING</span>
-          <h2>Ready to queue without limits?</h2>
+          <span className="eyebrow">OPEN DASHBOARD</span>
+          <h2>Ready to inspect your queues?</h2>
           <p>
-            Create your workspace in seconds and monitor every job, schedule, and
-            worker in real time.
+            Create an account to submit jobs, schedule cron tasks, and monitor
+            workers in real time.
           </p>
           <div className="home-hero-ctas">
             <button
@@ -761,7 +722,7 @@ export function HomePage({ onNavigateAuth }) {
               className="button primary home-cta-lg"
               onClick={() => onNavigateAuth("register")}
             >
-              Create free workspace <ArrowRight size={16} />
+              Create account <ArrowRight size={16} />
             </button>
             <button
               type="button"

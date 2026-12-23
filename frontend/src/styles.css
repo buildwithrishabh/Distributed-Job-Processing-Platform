@@ -10,13 +10,13 @@
   line-height: 1.5;
   font-weight: 400;
 
-  /* Modern Dark Aesthetic Palette */
+  /* Dark Engineering Console Palette (consolidated tokens) */
   --bg: #090a0f;
   --bg-subtle: #0d0f17;
-  --panel: #12141e;
-  --panel-elevated: #181b28;
-  --panel-hover: #1e2233;
-  
+  --panel: #11131c;
+  --panel-elevated: #181b26;
+  --panel-hover: #1e2230;
+
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
   --line-subtle: rgba(255, 255, 255, 0.04);
@@ -27,49 +27,30 @@
   --muted-dark: #6b7285;
   --soft: #161824;
 
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
-  --primary-glow: rgba(99, 102, 241, 0.35);
-
-  /* Semantic status accents in dark mode */
-  --green: #10b981;
-  --green-bg: rgba(16, 185, 129, 0.12);
-  --green-border: rgba(16, 185, 129, 0.28);
-  --green-text: #34d399;
-
-  --yellow: #f59e0b;
-  --yellow-bg: rgba(245, 158, 11, 0.12);
-  --yellow-border: rgba(245, 158, 11, 0.28);
-  --yellow-text: #fbbf24;
-
-  --red: #ef4444;
-  --red-bg: rgba(239, 68, 68, 0.14);
-  --red-border: rgba(239, 68, 68, 0.32);
-  --red-text: #f87171;
-
-  --mono: 'JetBrains Mono', 'DM Mono', monospace;
-}
-
-/* Keep the dashboard aligned with Queue's dark navy + mint/semantic token system. */
-:root {
   --primary: #f4f4f7;
   --primary-hover: #e4e4e7;
   --primary-glow: rgba(52, 211, 153, 0.22);
   --accent: #34d399;
   --accent-dim: rgba(16, 185, 129, 0.14);
   --accent-border: rgba(52, 211, 153, 0.3);
+
+  /* Semantic status accents */
   --green: #10b981;
   --green-bg: rgba(16, 185, 129, 0.12);
   --green-border: rgba(16, 185, 129, 0.3);
   --green-text: #6ee7b7;
+
   --yellow: #f59e0b;
   --yellow-bg: rgba(245, 158, 11, 0.12);
   --yellow-border: rgba(245, 158, 11, 0.3);
-  --yellow-text: #fcd34d;
+  --yellow-text: #fbbf24;
+
   --red: #ef4444;
   --red-bg: rgba(239, 68, 68, 0.12);
   --red-border: rgba(239, 68, 68, 0.32);
-  --red-text: #fca5a5;
+  --red-text: #f87171;
+
+  --mono: 'JetBrains Mono', 'DM Mono', monospace;
 }
 
 * {
@@ -80,11 +61,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--bg);
-  background-image: 
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.12), transparent 70%),
-    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -341,7 +319,7 @@ body, .auth-page {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
@@ -838,7 +816,7 @@ body, .auth-page {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--line);
   text-align: left;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .endpoint-btn:hover {
@@ -1171,7 +1149,7 @@ body, .auth-page {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--line);
   overflow: hidden;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .faq-item.open {
@@ -1333,7 +1311,7 @@ body, .auth-page {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--line);
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .resource-card:hover {
@@ -1445,6 +1423,7 @@ button:disabled {
 /* Splash Loader */
 .splash {
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1479,6 +1458,7 @@ button:disabled {
 /* App Shell */
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Sidebar */
@@ -1599,7 +1579,7 @@ button:disabled {
   text-align: left;
   font-size: 14px;
   font-weight: 500;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nav-link:hover {
@@ -1610,10 +1590,10 @@ button:disabled {
 
 .nav-link.selected {
   background: #191c2a;
-  border-color: rgba(99, 102, 241, 0.3);
+  border-color: var(--accent-border);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), inset 0 0 12px rgba(99, 102, 241, 0.08);
+  box-shadow: none;
 }
 
 .nav-link.selected svg {
@@ -1708,7 +1688,7 @@ button:disabled {
   height: 36px;
   border-radius: 8px;
   flex: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .icon-button:hover {
@@ -1724,7 +1704,7 @@ button:disabled {
   background: #0e1017;
   color: var(--muted);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .icon-button.bordered:hover {
@@ -1755,6 +1735,7 @@ button:disabled {
 /* Main Layout */
 .main {
   min-height: 100vh;
+  min-height: 100dvh;
   margin-left: 260px;
 }
 
@@ -1873,7 +1854,7 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -2210,7 +2191,7 @@ button:disabled {
   font-weight: 500;
   padding: 6px 10px;
   border-radius: 6px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .text-button:hover {
@@ -2311,7 +2292,7 @@ tbody tr.clickable-row:hover .worker-icon {
   font-size: 12px;
   font-weight: 600;
   flex: none;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .job-id > div, .worker-name > div {
@@ -2359,7 +2340,7 @@ tbody tr.clickable-row:hover .worker-icon {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .status i {
@@ -2535,7 +2516,7 @@ tbody tr.clickable-row:hover .worker-icon {
   height: 38px;
   min-width: 250px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .search-input-wrap:hover {
@@ -2674,7 +2655,7 @@ tbody tr.clickable-row:hover .worker-icon {
   color: var(--muted);
   background: rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .status-clear-trigger-btn:hover {
@@ -2812,7 +2793,7 @@ tbody tr.clickable-row:hover .worker-icon {
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
-  transition: all 0.12s ease;
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
 }
 
 .status-options-reset-link:hover {
@@ -2944,7 +2925,7 @@ tbody tr.clickable-row:hover .worker-icon {
   border-radius: 6px;
   padding: 4px 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .clear-filters:hover {
@@ -3164,7 +3145,7 @@ tbody tr.clickable-row:hover .worker-icon {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .drawer-status .icon-button:hover {
@@ -3459,7 +3440,7 @@ tbody tr.clickable-row:hover .worker-icon {
   font-size: 12px;
   padding: 4px 11px;
   border-radius: 6px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   font-weight: 500;
   font-family: var(--mono);
 }
@@ -3501,8 +3482,8 @@ tbody tr.clickable-row:hover .worker-icon {
 }
 
 .field input:focus, .field textarea:focus, .field select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
 }
 
 .form-select-wrap {
@@ -3675,11 +3656,8 @@ tbody tr.clickable-row:hover .worker-icon {
 /* Auth Page */
 .auth-page {
   min-height: 100vh;
-  background: #090a0f;
-  background-image: 
-    radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.05) 45%, transparent 70%),
-    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
+  min-height: 100dvh;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4042,6 +4020,7 @@ body, .auth-page { background-image: none; }
    ========================================================================== */
 .mobile-gate-overlay {
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   display: flex;
   align-items: center;
@@ -4468,6 +4447,7 @@ body, .auth-page { background-image: none; }
 
 .home-page {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--bg);
   color: var(--ink);
   position: relative;
@@ -4726,19 +4706,7 @@ body, .auth-page { background-image: none; }
 .home-hero-highlight {
   position: relative;
   display: inline-block;
-  background: linear-gradient(
-    110deg,
-    #ffffff 0%,
-    #e2e8f0 24%,
-    #34d399 50%,
-    #a7f3d0 74%,
-    #ffffff 100%
-  );
-  background-size: 240% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: homeTextShimmer 7s linear infinite;
+  color: var(--accent);
 }
 
 .home-hero-highlight::after {
@@ -7895,4 +7863,51 @@ html {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* Reusable Confirm Modal (replaces native window.confirm) */
+.confirm-modal {
+  width: min(440px, 100%);
+}
+
+.confirm-modal-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Accessible open-detail trigger button inside mobile <article> cards */
+.mobile-card-open-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.mobile-card-open-btn:hover {
+  color: var(--accent);
+}
+
+.mobile-card-open-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Remove hover spotlight gradient overlay from HomePage cards */
+.home-spotlight-card::before,
+.home-spotlight-card::after {
+  display: none;
+}
+
+.home-spotlight-card:hover {
+  border-color: var(--line-strong);
 }

@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
-  Sparkles,
   Terminal,
   Users,
   Zap,
@@ -23,13 +22,20 @@ import {
 export function HelpSupportPage({ onNavigate, onCreate, notify }) {
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const handleCopy = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    if (notify) notify("Copied to clipboard!");
-    setTimeout(() => {
-      setCopiedKey((prev) => (prev === key ? null : prev));
-    }, 2000);
+  const handleCopy = async (text, key) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      if (notify) notify("Copied to clipboard!");
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+    } catch {
+      if (notify) notify("Could not copy to clipboard. Check browser permissions.", "error");
+    }
   };
 
   return (
@@ -37,7 +43,7 @@ export function HelpSupportPage({ onNavigate, onCreate, notify }) {
       {/* Hero Header */}
       <div className="support-hero">
         <div className="support-hero-badge">
-          <Sparkles size={14} />
+          <BookOpen size={14} />
           <span>SYSTEM ARCHITECTURE &amp; GUIDE</span>
         </div>
         <h1 className="support-hero-title">Distributed Platform Architecture &amp; Guide</h1>

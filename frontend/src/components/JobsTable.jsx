@@ -183,21 +183,7 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
           />
         ) : (
           jobs.map((job) => (
-            <div
-              key={job.jobId}
-              className="mobile-data-card"
-              role="button"
-              tabIndex={0}
-              aria-label={`Open job ${job.jobId}`}
-              onClick={() => onSelect(job.jobId)}
-              onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onSelect(job.jobId);
-                }
-              }}
-            >
+            <article key={job.jobId} className="mobile-data-card">
               <div className="mobile-card-top">
                 <div className="mobile-card-id mobile-job-badges">
                   <span className="type-tag">{job.type}</span>
@@ -205,7 +191,15 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
                 <Status value={job.status} />
               </div>
               <div className="mobile-card-job-id">
-                <strong className="mono" title={job.jobId}>{shortId(job.jobId)}</strong>
+                <button
+                  type="button"
+                  className="mobile-card-open-btn mono"
+                  title={job.jobId}
+                  aria-label={`Open job ${job.jobId}`}
+                  onClick={() => onSelect(job.jobId)}
+                >
+                  {shortId(job.jobId)}
+                </button>
                 <button
                   type="button"
                   className="icon-button bordered"
@@ -231,11 +225,11 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
                 </div>
               </div>
               {action && (
-                <div className="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
+                <div className="mobile-card-actions">
                   {action(job)}
                 </div>
               )}
-            </div>
+            </article>
           ))
         )}
       </div>

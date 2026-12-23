@@ -14,7 +14,7 @@ import {
 import { api } from "../api";
 import { useSocket } from "../context/SocketContext";
 import { errorText, fmtDate, shortId } from "../utils";
-import { ErrorPanel, Field, FormSelect, InlineError } from "./Common";
+import { ConfirmModal, ErrorPanel, Field, FormSelect, InlineError } from "./Common";
 import { DetailField } from "./JobDetailModal";
 import { LoadingRows } from "./JobsTable";
 
@@ -54,6 +54,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
   const [editError, setEditError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
+  const [confirmState, setConfirmState] = useState(null);
   const [editing, setEditing] = useState(false);
   const touchStartRef = useRef(null);
 
@@ -103,11 +104,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
     };
   }, [socket, id, load]);
 
-  const handleAction = async (actionFn, msg, closeAfter = false) => {
-    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
-      const action = actionFn === api.deleteSchedule ? "delete" : "cancel";
-      if (!window.confirm(`Are you sure you want to ${action} this schedule?`)) return;
-    }
+  const executeAction = async (actionFn, msg, closeAfter = false) => {
     setBusy(true);
     try {
       await actionFn(id);
@@ -122,7 +119,27 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
       setError(errorText(e));
     } finally {
       setBusy(false);
+      setConfirmState(null);
     }
+  };
+
+  const handleAction = async (actionFn, msg, closeAfter = false) => {
+    if ([api.cancelSchedule, api.deleteSchedule].includes(actionFn)) {
+      const isDelete = actionFn === api.deleteSchedule;
+      const targetName = schedule?.name || shortId(id);
+      setConfirmState({
+        title: isDelete ? "Delete schedule?" : "Cancel schedule?",
+        description: isDelete
+          ? `This will permanently delete "${targetName}" and remove it from your workspace.`
+          : `This will cancel "${targetName}" so no future jobs are triggered.`,
+        confirmLabel: isDelete ? "Delete schedule" : "Cancel schedule",
+        actionFn,
+        msg,
+        closeAfter,
+      });
+      return;
+    }
+    await executeAction(actionFn, msg, closeAfter);
   };
 
   const saveEdit = async (e) => {
@@ -500,6 +517,19 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
           </div>
         )}
       </div>
+
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          description={confirmState.description}
+          confirmLabel={confirmState.confirmLabel}
+          busy={busy}
+          onConfirm={() =>
+            executeAction(confirmState.actionFn, confirmState.msg, confirmState.closeAfter)
+          }
+          onCancel={() => setConfirmState(null)}
+        />
+      )}
     </div>
   );
 }

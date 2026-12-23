@@ -41,10 +41,7 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [pageGlowing, setPageGlowing] = useState(false);
 
-  const pageRef = useRef(null);
-  const cardRef = useRef(null);
   const errorRef = useRef(null);
 
   useEffect(() => {
@@ -53,22 +50,6 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
     setError("");
     setNotice("");
   }, [initialMode]);
-
-  const handleMouseMove = (e) => {
-    const el = pageRef.current;
-    if (!el) return;
-    el.style.setProperty("--hx", `${e.clientX}px`);
-    el.style.setProperty("--hy", `${e.clientY}px`);
-    if (!pageGlowing) setPageGlowing(true);
-  };
-
-  const handleCardMouseMove = (e) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
 
   const switchMode = (nextMode) => {
     if (busy || nextMode === mode) return;
@@ -144,17 +125,7 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
   }
 
   return (
-    <div
-      ref={pageRef}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={() => setPageGlowing(true)}
-      onMouseLeave={() => setPageGlowing(false)}
-      className={`auth-page ${pageGlowing ? "is-glowing" : ""}`}
-    >
-      <div className="home-ambient" aria-hidden="true">
-        <div className="home-cursor-glow" />
-        <div className="home-cursor-grid" />
-      </div>
+    <div className="auth-page">
 
       <header className="home-nav-wrap auth-nav-wrap">
         <div className="home-nav">
@@ -190,11 +161,7 @@ export function AuthScreen({ onLogin, notify, initialMode = "login", onBack }) {
       </header>
 
       <main className="auth-main">
-        <div
-          ref={cardRef}
-          onMouseMove={handleCardMouseMove}
-          className="auth-card home-spotlight-card"
-        >
+        <div className="auth-card">
           <div className="auth-eyebrow">
             <span className="home-pill-dot" aria-hidden="true" />
             <span>DISTRIBUTED JOB PLATFORM</span>
