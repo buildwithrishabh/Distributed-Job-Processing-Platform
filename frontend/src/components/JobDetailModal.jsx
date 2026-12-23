@@ -203,11 +203,11 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
 
   return (
     <div
-      className="overlay"
+      className="overlay modal-center"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <aside
-        className="detail-drawer"
+      <div
+        className="detail-drawer detail-popup modal-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-title"
@@ -417,7 +417,7 @@ export function JobDetailModal({ id, onClose, onChanged, notify }) {
             )}
           </div>
         )}
-      </aside>
+      </div>
     </div>
   );
 }

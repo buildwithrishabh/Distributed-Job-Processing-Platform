@@ -165,11 +165,11 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
 
   return (
     <div
-      className="overlay"
+      className="overlay modal-center"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <aside
-        className="detail-drawer"
+      <div
+        className="detail-drawer detail-popup modal-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sched-detail-title"
@@ -499,7 +499,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
             )}
           </div>
         )}
-      </aside>
+      </div>
     </div>
   );
 }
