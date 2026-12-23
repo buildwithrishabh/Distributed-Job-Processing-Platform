@@ -7695,131 +7695,93 @@ html {
 
 }
 
-/* Mobile dashboard gate: keep landing page accessible, show notice on dashboard only */
-.mobile-desktop-notice {
-  display: none;
+/* Full mobile responsiveness across landing page, auth page, and dashboard */
+.home-page {
+  overflow-x: clip;
 }
 
-@media (max-width: 768px) {
-  .dashboard-root .app-shell {
+@media (max-width: 640px) {
+  .overlay.modal-center .detail-drawer.detail-popup {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 16px 16px 0 0;
+    border-left: 1px solid var(--line-strong);
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 0;
+  }
+
+  .dashboard-root .detail-drawer.detail-popup .drawer-footer {
+    flex-wrap: wrap;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .dashboard-root .detail-drawer.detail-popup .drawer-footer .button {
+    min-height: 44px;
+    flex: 1 1 100%;
+  }
+
+  .auth-page {
+    padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+    justify-content: flex-start;
+  }
+
+  .auth-main {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .auth-card {
+    padding: 28px 20px 24px;
+  }
+
+  .auth-footer {
+    position: static;
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .home-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-hero-ctas {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .home-hero-ctas .button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 430px) {
+  .dashboard-root .detail-drawer.detail-popup .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .home-nav-signin,
+  .home-nav-getstarted {
     display: none;
   }
 
-  .dashboard-root .mobile-desktop-notice {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 20px;
-    background: var(--bg);
-    background-image: radial-gradient(
-      ellipse 80% 50% at 50% 0%,
-      rgba(52, 211, 153, 0.1),
-      transparent 70%
-    );
+  .auth-card {
+    padding: 24px 16px 20px;
   }
 
-  .mobile-desktop-card {
-    width: 100%;
-    max-width: 400px;
-    padding: 32px 24px;
-    border-radius: 18px;
-    background: var(--panel);
-    border: 1px solid var(--line-strong);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 16px;
+  .auth-field input {
+    font-size: 16px;
   }
+}
 
-  .mobile-desktop-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-
-  .mobile-desktop-brand .brand-label {
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--ink-strong);
-  }
-
-  .mobile-desktop-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
-    display: grid;
-    place-items: center;
-    background: var(--accent-dim);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
-  }
-
-  .mobile-desktop-card h1 {
-    margin: 0;
-    font-size: 1.35rem;
-    line-height: 1.25;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--ink-strong);
-  }
-
-  .mobile-desktop-card p {
-    margin: 0;
-    font-size: 0.94rem;
-    line-height: 1.55;
-    color: var(--muted);
-    max-width: 32ch;
-  }
-
-  .mobile-desktop-actions {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 8px;
-  }
-
-  .mobile-desktop-btn {
-    width: 100%;
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font: inherit;
-    font-size: 0.92rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-  }
-
-  .mobile-desktop-btn.primary {
-    background: var(--primary);
-    color: #090a0f;
-    border: 1px solid transparent;
-  }
-
-  .mobile-desktop-btn.primary:hover {
-    background: var(--primary-hover);
-  }
-
-  .mobile-desktop-btn.secondary {
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--line-strong);
-  }
-
-  .mobile-desktop-btn.secondary:hover {
-    background: var(--panel-elevated);
-    color: var(--ink-strong);
+@media (max-width: 359px) {
+  .home-stats-strip {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -7863,6 +7825,22 @@ html {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+}
+
+.dashboard-root .detail-drawer.detail-popup .drawer-body > * {
+  flex: none;
+}
+
+.dashboard-root .detail-drawer.detail-popup .payload-block {
+  flex: none;
+  min-height: auto;
+  padding: 0;
+}
+
+.dashboard-root .detail-drawer.detail-popup .payload-block pre {
+  min-height: 80px;
+  max-height: 240px;
+  overflow: auto;
 }
 
 /* Reusable Confirm Modal (replaces native window.confirm) */
