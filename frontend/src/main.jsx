@@ -11,7 +11,6 @@ import {
   LoaderCircle,
   LogOut,
   Menu,
-  RefreshCw,
   X,
 } from "lucide-react";
 import { api } from "./api";
@@ -49,7 +48,6 @@ function DashboardShell({ user, onSignOut }) {
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarState, setSidebarState] = useState(readInitialSidebarState);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const [detail, setDetail] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -164,13 +162,12 @@ function DashboardShell({ user, onSignOut }) {
     };
   }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
 
-  // Global ESC key listener to close mobile drawer, profile menu, and modal drawers
+  // Global ESC key listener to close mobile drawer and modal drawers
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.defaultPrevented) return;
       if (e.key === "Escape") {
-        if (profileOpen) setProfileOpen(false);
-        else if (mobileOpen) setMobileOpen(false);
+        if (mobileOpen) setMobileOpen(false);
         else if (createOpen) setCreateOpen(false);
         else if (createScheduleOpen) setCreateScheduleOpen(false);
         else if (detail) setDetail(null);
@@ -179,21 +176,7 @@ function DashboardShell({ user, onSignOut }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [profileOpen, mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
-
-  // Close profile menu when clicking outside
-  useEffect(() => {
-    if (!profileOpen) return undefined;
-    const menu = document.querySelector(".user-menu-popover");
-    menu?.querySelector('[role="menuitem"]')?.focus();
-    const handleClickOutside = (e) => {
-      if (!e.target.closest(".user-menu-wrap")) {
-        setProfileOpen(false);
-      }
-    };
-    window.addEventListener("mousedown", handleClickOutside);
-    return () => window.removeEventListener("mousedown", handleClickOutside);
-  }, [profileOpen]);
+  }, [mobileOpen, createOpen, createScheduleOpen, detail, scheduleDetail]);
 
   // Global background notifications for terminal job events.
   // Fix #6: skip the toast if the detail modal is already open for that job —
@@ -370,80 +353,6 @@ function DashboardShell({ user, onSignOut }) {
               <span className={`live-dot ${isConnected ? "connected" : "disconnected"}`} />
               {isConnected ? "Live" : connectionError === "auth" ? "Auth Error" : "Offline"}
             </span>
-            <span className="top-separator" />
-            <button
-              type="button"
-              className="icon-button bordered"
-              title="Refresh data"
-              aria-label="Refresh data"
-              onClick={() => setRefreshKey((v) => v + 1)}
-            >
-              <RefreshCw size={15} />
-            </button>
-            <div className="user-menu-wrap">
-              <button
-                type="button"
-                className="user-mini"
-                aria-label={`${user.name} account menu`}
-                aria-expanded={profileOpen}
-                onClick={() => setProfileOpen((v) => !v)}
-              >
-                {user.name?.slice(0, 1)?.toUpperCase()}
-              </button>
-              {profileOpen && (
-                <div
-                  className="user-menu-popover"
-                  role="menu"
-                  onKeyDown={(e) => {
-                    const items = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
-                    const idx = items.indexOf(document.activeElement);
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      items[(idx + 1) % items.length]?.focus();
-                    } else if (e.key === "ArrowUp") {
-                      e.preventDefault();
-                      items[(idx - 1 + items.length) % items.length]?.focus();
-                    } else if (e.key === "Home") {
-                      e.preventDefault();
-                      items[0]?.focus();
-                    } else if (e.key === "End") {
-                      e.preventDefault();
-                      items[items.length - 1]?.focus();
-                    }
-                  }}
-                >
-                  <div className="user-menu-header">
-                    <strong>{user.name}</strong>
-                    <span>{user.email}</span>
-                  </div>
-                  <div className="user-menu-divider" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="user-menu-item"
-                    onClick={() => {
-                      setPage("docs");
-                      setProfileOpen(false);
-                    }}
-                  >
-                    <CircleHelp size={14} />
-                    <span>Help &amp; support</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="user-menu-item is-danger"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      onSignOut();
-                    }}
-                  >
-                    <LogOut size={14} />
-                    <span>Sign out</span>
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </header>
 
