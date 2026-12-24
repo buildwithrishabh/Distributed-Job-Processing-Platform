@@ -223,10 +223,10 @@ function DashboardShell({ user, onSignOut, onGoHome }) {
           <div className="mobile-desktop-icon" aria-hidden="true">
             <Monitor size={28} strokeWidth={1.75} />
           </div>
-          <h1>Use desktop for visiting this dashboard.</h1>
+          <h1>Open Queue on a desktop</h1>
           <p>
-            Please open this dashboard on a laptop or desktop screen to manage
-            jobs, schedules, and workers.
+            The operations dashboard is built for larger screens. Switch to a
+            laptop or desktop to manage jobs, schedules, and workers.
           </p>
           <div className="mobile-desktop-actions">
             <button
