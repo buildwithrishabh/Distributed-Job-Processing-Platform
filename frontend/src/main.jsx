@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AlertCircle,
-  ArrowLeft,
   BookOpen,
   Check,
   ChevronDown,
@@ -46,7 +45,7 @@ function readInitialSidebarState() {
   return "expanded";
 }
 
-function DashboardShell({ user, onSignOut, onGoHome }) {
+function DashboardShell({ user, onSignOut }) {
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarState, setSidebarState] = useState(readInitialSidebarState);
@@ -209,45 +208,6 @@ function DashboardShell({ user, onSignOut, onGoHome }) {
 
   return (
     <div className="dashboard-root">
-      <section
-        className="mobile-desktop-notice"
-        aria-label="Desktop required notice"
-      >
-        <div className="mobile-desktop-card">
-          <div className="mobile-desktop-brand">
-            <div className="brand-mark">Q</div>
-            <span className="brand-label">
-              queue<span className="brand-dot">.</span>
-            </span>
-          </div>
-          <div className="mobile-desktop-icon" aria-hidden="true">
-            <Monitor size={28} strokeWidth={1.75} />
-          </div>
-          <h1>Open Queue on a desktop</h1>
-          <p>
-            The operations dashboard is built for larger screens. Switch to a
-            laptop or desktop to manage jobs, schedules, and workers.
-          </p>
-          <div className="mobile-desktop-actions">
-            <button
-              type="button"
-              className="button primary full"
-              onClick={onGoHome}
-            >
-              <ArrowLeft size={15} />
-              <span>Back to Home</span>
-            </button>
-            <button
-              type="button"
-              className="button secondary full"
-              onClick={onSignOut}
-            >
-              <LogOut size={15} />
-              <span>Sign out</span>
-            </button>
-          </div>
-        </div>
-      </section>
       <div className={`app-shell sidebar-${sidebarState}`}>
       <div className="home-ambient" aria-hidden="true" />
       <aside
@@ -506,11 +466,36 @@ function DashboardShell({ user, onSignOut, onGoHome }) {
   );
 }
 
+function MobileDesktopGate() {
+  return (
+    <section
+      className="mobile-desktop-notice"
+      aria-label="Desktop required notice"
+    >
+      <div className="mobile-desktop-card">
+        <div className="mobile-desktop-brand">
+          <div className="brand-mark">Q</div>
+          <span className="brand-label">
+            queue<span className="brand-dot">.</span>
+          </span>
+        </div>
+        <div className="mobile-desktop-icon" aria-hidden="true">
+          <Monitor size={28} strokeWidth={1.75} />
+        </div>
+        <h1>Open Queue on a desktop</h1>
+        <p>
+          This website is built for laptop and desktop screens. Please switch to
+          a desktop device to access it.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [authView, setAuthView] = useState("home");
-  const [showHome, setShowHome] = useState(false);
 
   useEffect(() => {
     api
@@ -523,7 +508,6 @@ function App() {
   useEffect(() => {
     const handleUnauthorized = () => {
       setUser(null);
-      setShowHome(false);
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
@@ -532,45 +516,42 @@ function App() {
   const signOut = async () => {
     await api.logout().catch(() => {});
     setUser(null);
-    setShowHome(false);
     setAuthView("home");
   };
 
+  let desktopContent;
   if (authChecking) {
-    return (
+    desktopContent = (
       <div className="splash">
         <div className="brand-mark">Q</div>
         <LoaderCircle className="spin" size={18} />
       </div>
     );
-  }
-
-  if (!user) {
-    if (authView === "home") {
-      return <HomePage onNavigateAuth={(mode) => setAuthView(mode)} />;
-    }
-    return (
-      <AuthScreen
-        initialMode={authView}
-        onBack={() => setAuthView("home")}
-        onLogin={setUser}
-        notify={() => {}}
-      />
+  } else if (!user) {
+    desktopContent =
+      authView === "home" ? (
+        <HomePage onNavigateAuth={(mode) => setAuthView(mode)} />
+      ) : (
+        <AuthScreen
+          initialMode={authView}
+          onBack={() => setAuthView("home")}
+          onLogin={setUser}
+          notify={() => {}}
+        />
+      );
+  } else {
+    desktopContent = (
+      <SocketProvider user={user}>
+        <DashboardShell user={user} onSignOut={signOut} />
+      </SocketProvider>
     );
   }
 
-  if (showHome) {
-    return <HomePage onNavigateAuth={() => setShowHome(false)} />;
-  }
-
   return (
-    <SocketProvider user={user}>
-      <DashboardShell
-        user={user}
-        onSignOut={signOut}
-        onGoHome={() => setShowHome(true)}
-      />
-    </SocketProvider>
+    <>
+      <MobileDesktopGate />
+      <div className="desktop-only-app">{desktopContent}</div>
+    </>
   );
 }
 

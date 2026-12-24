@@ -7896,64 +7896,17 @@ html {
   gap: 8px;
 }
 
-/* Mobile dashboard gate: keep landing page usable, show desktop notice on dashboard only */
-.mobile-desktop-notice,
-.home-mobile-desktop-banner {
+/* Mobile gate: show ONLY the desktop-required message on mobile viewports (no home, login, or dashboard) */
+.mobile-desktop-notice {
   display: none;
 }
 
 @media (max-width: 768px) {
-  .home-mobile-desktop-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    width: calc(100% - 32px);
-    max-width: 560px;
-    margin: 16px auto 0;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--panel);
-    border: 1px solid var(--accent-border);
+  .desktop-only-app {
+    display: none !important;
   }
 
-  .home-mobile-desktop-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    display: grid;
-    place-items: center;
-    background: var(--accent-dim);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
-    flex: none;
-    margin-top: 1px;
-  }
-
-  .home-mobile-desktop-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .home-mobile-desktop-copy strong {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink-strong);
-    line-height: 1.35;
-  }
-
-  .home-mobile-desktop-copy span {
-    font-size: 12.5px;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
-  .dashboard-root .app-shell {
-    display: none;
-  }
-
-  .dashboard-root .mobile-desktop-notice {
+  .mobile-desktop-notice {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
@@ -7966,7 +7919,7 @@ html {
   .mobile-desktop-card {
     width: 100%;
     max-width: 400px;
-    padding: 32px 24px;
+    padding: 36px 24px;
     border-radius: 14px;
     background: var(--panel);
     border: 1px solid var(--line-strong);
@@ -8004,7 +7957,7 @@ html {
 
   .mobile-desktop-card h1 {
     margin: 0;
-    font-size: 1.3rem;
+    font-size: 1.35rem;
     line-height: 1.3;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -8013,21 +7966,9 @@ html {
 
   .mobile-desktop-card p {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     line-height: 1.55;
     color: var(--muted);
     max-width: 32ch;
-  }
-
-  .mobile-desktop-actions {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 6px;
-  }
-
-  .mobile-desktop-actions .button {
-    min-height: 44px;
   }
 }

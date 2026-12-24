@@ -12,7 +12,6 @@ import {
   Layers,
   Lock,
   Menu,
-  Monitor,
   Play,
   RefreshCw,
   RotateCcw,
@@ -411,22 +410,6 @@ export function HomePage({ onNavigateAuth }) {
       </header>
 
       <main id="top" className="home-main">
-        <div
-          className="home-mobile-desktop-banner"
-          role="note"
-          aria-label="Desktop recommended for dashboard"
-        >
-          <span className="home-mobile-desktop-icon" aria-hidden="true">
-            <Monitor size={16} strokeWidth={1.85} />
-          </span>
-          <div className="home-mobile-desktop-copy">
-            <strong>Desktop recommended for the dashboard</strong>
-            <span>
-              You can explore this page on mobile. To manage jobs, schedules, and workers, open Queue on a laptop or desktop.
-            </span>
-          </div>
-        </div>
-
         {/* Hero Section */}
         <section className="home-hero">
           <div className="home-pill">
