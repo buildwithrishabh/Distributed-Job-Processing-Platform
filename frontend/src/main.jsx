@@ -184,6 +184,8 @@ function DashboardShell({ user, onSignOut }) {
   // Close profile menu when clicking outside
   useEffect(() => {
     if (!profileOpen) return undefined;
+    const menu = document.querySelector(".user-menu-popover");
+    menu?.querySelector('[role="menuitem"]')?.focus();
     const handleClickOutside = (e) => {
       if (!e.target.closest(".user-menu-wrap")) {
         setProfileOpen(false);
@@ -289,32 +291,6 @@ function DashboardShell({ user, onSignOut }) {
         </nav>
 
         <div className="sidebar-bottom">
-          <div
-            className="api-chip"
-            data-tooltip={
-              isCollapsed
-                ? isConnected
-                  ? "Live (WebSocket)"
-                  : connectionError === "auth"
-                  ? "Auth Error"
-                  : "Connecting..."
-                : undefined
-            }
-            title={
-              isConnected
-                ? "Real-time WebSocket connected"
-                : connectionError === "auth"
-                ? "Authentication error — please sign out and sign back in"
-                : "Reconnecting to WebSocket server..."
-            }
-          >
-            <span className={`live-dot ${isConnected ? "connected" : "disconnected"}`} />
-            <span className="api-chip-label">
-              {isConnected ? "Live (WebSocket)" : connectionError === "auth" ? "Auth Error" : "Connecting..."}
-            </span>
-            <span className="api-chip-right">v1</span>
-          </div>
-
           <button
             type="button"
             className={`nav-link ${page === "docs" ? "selected" : ""}`}
@@ -415,7 +391,27 @@ function DashboardShell({ user, onSignOut }) {
                 {user.name?.slice(0, 1)?.toUpperCase()}
               </button>
               {profileOpen && (
-                <div className="user-menu-popover" role="menu">
+                <div
+                  className="user-menu-popover"
+                  role="menu"
+                  onKeyDown={(e) => {
+                    const items = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+                    const idx = items.indexOf(document.activeElement);
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      items[(idx + 1) % items.length]?.focus();
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      items[(idx - 1 + items.length) % items.length]?.focus();
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      items[0]?.focus();
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      items[items.length - 1]?.focus();
+                    }
+                  }}
+                >
                   <div className="user-menu-header">
                     <strong>{user.name}</strong>
                     <span>{user.email}</span>

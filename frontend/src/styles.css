@@ -86,16 +86,10 @@ body, .auth-page {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 7px rgba(16, 185, 129, 0.7);
+  background: #34d399;
   display: inline-block;
-  animation: statusPulseRing 2s infinite ease-in-out;
 }
-.button.danger { color: #e5e7eb; background: transparent; border-color: var(--line-strong); }
-.button.danger:hover { background: rgba(255, 255, 255, 0.08); }
-.error-block p, .error-block small, .error-panel p, .inline-error,
-.toast.error > span { color: #e4e4e7; }
-.clickable-row:focus-visible { outline: 2px solid #d4d4d8; outline-offset: -2px; }
+.clickable-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .skeleton { background: linear-gradient(90deg, #202020 25%, #303030 50%, #202020 75%); }
 
 /* App-wide safeguards for compact tablets, phones, and short viewports. */
@@ -1854,33 +1848,32 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  box-shadow: none;
 }
 
 .button:hover {
   background: var(--panel-elevated);
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  transform: translateY(-1px);
 }
 
 .button:active {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.985);
 }
 
 .button.primary {
   color: #090a0f;
-  background: #ffffff;
-  border-color: #ffffff;
+  background: #f4f4f7;
+  border-color: #f4f4f7;
   font-weight: 700;
-  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.18);
+  box-shadow: none;
 }
 
 .button.primary:hover {
-  background: #f1f5f9;
-  border-color: #f1f5f9;
-  box-shadow: 0 6px 24px rgba(255, 255, 255, 0.28);
+  background: #e4e4e7;
+  border-color: #e4e4e7;
+  box-shadow: none;
 }
 
 .button.secondary {
@@ -1926,25 +1919,22 @@ button:disabled {
 }
 
 .metric-card, .panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.008) 100%), #12141e;
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
 .metric-card {
   padding: 20px 22px;
   min-height: 124px;
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
 .metric-card:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-2px);
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-color: var(--line);
 }
 
 .metric-top {
@@ -2752,9 +2742,7 @@ tbody tr.clickable-row:hover .worker-icon {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   background: #11131c;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow: 0 18px 40px -4px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05);
   animation: statusMenuEnter 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
@@ -3115,9 +3103,8 @@ tbody tr.clickable-row:hover .worker-icon {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--accent);
   display: inline-block;
-  box-shadow: 0 0 8px var(--primary-glow);
   margin-right: 6px;
   vertical-align: middle;
 }
@@ -3513,8 +3500,8 @@ tbody tr.clickable-row:hover .worker-icon {
 }
 
 .form-select-trigger.is-open {
-  border-color: #d4d4d8;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
 }
 
 .form-select-options {
@@ -7888,4 +7875,23 @@ html {
 
 .home-spotlight-card:hover {
   border-color: var(--line-strong);
+}
+
+/* Semantic toast icon colors (restores distinction from monochrome override) */
+.dashboard-root .toast.success > span {
+  color: var(--green-text);
+}
+
+.dashboard-root .toast.error > span {
+  color: var(--red-text);
+}
+
+.dashboard-root .toast.info > span {
+  color: var(--muted);
+}
+
+/* Utility classes for table cells and modal footers */
+.drawer-footer-row {
+  display: flex;
+  gap: 8px;
 }

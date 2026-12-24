@@ -144,8 +144,7 @@ export function JobsTable({ jobs, loading, onSelect, empty, emptyDescription, ac
                         {job.type === "email" ? "@" : "J"}
                       </span>
                       <div>
-                        <strong>{shortId(job.jobId)}</strong>
-                        <small>{job.jobId}</small>
+                        <strong title={job.jobId}>{shortId(job.jobId)}</strong>
                       </div>
                     </div>
                   </td>

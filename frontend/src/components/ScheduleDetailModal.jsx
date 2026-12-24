@@ -458,7 +458,7 @@ export function ScheduleDetailModal({ id, onClose, onChanged, onSelectJob, notif
         </div>
 
         {schedule && !error && (
-          <div className="drawer-footer" style={{ display: "flex", gap: 8 }}>
+          <div className="drawer-footer drawer-footer-row">
             {schedule.status === "ACTIVE" && (
               <>
                 <button
