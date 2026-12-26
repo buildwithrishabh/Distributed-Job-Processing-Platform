@@ -6,7 +6,10 @@ const redisOptions = env.REDIS_URL
   ? {
       maxRetriesPerRequest: null,
       tls: env.REDIS_URL.startsWith("rediss://")
-        ? { rejectUnauthorized: false }
+        ? {
+            rejectUnauthorized:
+              process.env.REDIS_TLS_REJECT_UNAUTHORIZED !== "false",
+          }
         : undefined,
     }
   : {

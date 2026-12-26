@@ -6,6 +6,7 @@ services:
       context: .   
       dockerfile: Dockerfile
     container_name: job_platform_api
+    restart: unless-stopped
     ports:
       - "5000:5000"
     env_file:
@@ -22,6 +23,7 @@ services:
       context: .
       dockerfile: Dockerfile
     command: node src/worker.js
+    restart: unless-stopped
     deploy:
       replicas: 3 
     env_file:
@@ -33,7 +35,7 @@ services:
 
   # Service 5: Prometheus Server
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.55.1
     container_name: job_platform_prometheus
     restart: unless-stopped
     volumes:
@@ -48,14 +50,14 @@ services:
 
   # Service 6: Grafana (Auto-provisioned with Datasource and Dashboards)
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:11.3.1
     container_name: job_platform_grafana
     restart: unless-stopped
     ports:
       - "3001:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-admin}
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro

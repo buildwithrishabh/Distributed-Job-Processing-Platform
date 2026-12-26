@@ -22,5 +22,9 @@ USER node
 # Expose API Port
 EXPOSE 5000
 
+# Container health check (works for both API /health on 5000 and worker / on 10000)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "const p=process.env.PORT||5000;require('http').get('http://127.0.0.1:'+p+(p==5000?'/health':'/'),r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+
 # Default command (runs API server; worker overrides CMD in Render or docker-compose)
 CMD ["node", "src/server.js"]

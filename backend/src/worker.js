@@ -1,5 +1,7 @@
-const https = require("http");
+const http = require("http");
+const mongoose = require("mongoose");
 const connectDB = require("./config/db");
+const redisClient = require("./config/redis");
 const { createJobWorker } = require("./worker/jobWorker");
 const env = require("./config/env");
 const { startWorkerHeartBeat } = require("./utils/heartBeat");
@@ -26,19 +28,22 @@ const startWorkerProcess = async () => {
 
     // Health server for render web service port detection 
     const port = process.env.PORT || 10000;
-    const healthServer = https.createServer((req , res) => {
-      res.writeHead(200 , {"content-type" : "application/json"})
-      res.end(JSON.stringify({
-        status : "ok",
-        workerId,
-        concurrency,
-        uptime : process.uptime(),
-        pid : process.pid
-      }))
-    })
-    healthServer.listen(port , () => {
+    
+    const healthServer = http.createServer((req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: "ok",
+          workerId,
+          concurrency,
+          uptime: process.uptime(),
+          pid: process.pid,
+        }),
+      );
+    });
+    healthServer.listen(port, () => {
       logger.info({ port, workerId }, `[Health Server] Worker health check server started on port ${port}`); 
-    })
+    });
 
     const shutdown = async (signal) => {
       logger.info(
@@ -46,9 +51,24 @@ const startWorkerProcess = async () => {
         `[Worker Process] ${signal} received. Closing worker gracefully...`
       );
 
-      await stopHeartBeat();
-      await worker.close();
-      process.exit(0);
+      try {
+        await stopHeartBeat();
+        await worker.close();
+
+        await new Promise((resolve) => healthServer.close(resolve));
+        logger.info({ workerId }, "[Health Server] Worker health server closed.");
+
+        await mongoose.connection.close();
+        logger.info({ workerId }, "[MongoDB] Database connection closed.");
+
+        await redisClient.quit();
+        logger.info({ workerId }, "[Redis] Redis connection closed.");
+
+        process.exit(0);
+      } catch (err) {
+        logger.error({ err, workerId }, "[Worker Process] Error during graceful shutdown");
+        process.exit(1);
+      }
     };
 
     process.on("SIGINT", () => shutdown("SIGINT"));
