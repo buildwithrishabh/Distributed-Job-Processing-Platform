@@ -93,7 +93,7 @@ flowchart LR
 | Worker Execution | `backend/src/worker.js`, `worker/jobWorker.js`, `processors/email.processor.js`, `utils/lock.js`, `utils/timeout.js` | Distributed lock acquisition, atomic state transitions, 15s timeout via `AbortSignal`, retry/DEAD persistence |
 | Real-Time Layer | `backend/src/socket/index.js`, `socket/auth.middleware.js`, `socket/handlers/jobHandler.js`, `socket/listeners/queueEvents.js` | Redis-backed Socket.IO server, authenticated user/job rooms, BullMQ event bridging |
 | Monitoring & Logging | `routes/monitoringRoutes.js`, `services/monitoringService.js`, `utils/metrics.js`, `utils/logger.js`, `utils/heartBeat.js` | Prometheus `/metrics`, cluster/queue/worker REST APIs, Redis heartbeats, structured Pino logging |
-| Frontend Dashboard | `frontend/src/main.jsx`, `api.js`, `context/SocketContext.jsx`, `components/*.jsx` | Landing page, auth views, live job/schedule/DLQ/worker dashboard, mobile desktop-only notice (`<= 768px`) |
+| Frontend Dashboard | `frontend/src/main.jsx`, `api.js`, `context/SocketContext.jsx`, `components/*.jsx` | Landing page, auth views, live job/schedule/DLQ/worker dashboard, centered pop-up modals (`ConfirmModal`, `JobDetailModal`, `ScheduleDetailModal`), root mobile desktop-only gate (`<= 768px`) |
 
 ## 5. Request Lifecycle
 
@@ -292,7 +292,7 @@ erDiagram
 | MongoDB | Primary durable store | `mongoose` (`backend/src/config/db.js`) | `MONGO_URI` (fallback `MONGODB_URI`) | Connection errors logged; scheduler/metrics guard `readyState === 1` |
 | Redis | BullMQ queue, locks, rate limits, idempotency, heartbeats, Socket.IO adapter | `ioredis` (`config/redis.js`, `config/queueConnection.js`) | `REDIS_URL` or `REDIS_HOST`/`PORT`/`PASSWORD` | `maxRetriesPerRequest: null` (BullMQ requirement); rate limiter & backpressure fail open |
 | Brevo REST API | Outbound transactional email | `fetch("https://api.brevo.com/v3/smtp/email")` (`processors/email.processor.js`) | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | HTTP `400` throws `UnrecoverableError`; other non-OK statuses retry; blank key triggers 500ms simulation |
-| Prometheus & Grafana | Metrics scraping and visualization | `prom-client` (`utils/metrics.js`), `monitoring/` | `monitoring/prometheus/prometheus.yml` (5s scrape) | `updateDynamicGauges()` catches errors silently |
+| Prometheus & Grafana | Metrics scraping and visualization | `prom-client` (`utils/metrics.js`), `monitoring/` | `monitoring/prometheus/prometheus.yml` (5s scrape) | `updateDynamicGauges()` wraps Redis queries in `withGaugeTimeout(2000ms)` and logs warnings via `logger.warn` |
 | Render | Managed Docker hosting | `backend/render.yaml`, `.github/workflows/cd.yaml` | `RENDER_API_DEPLOY_HOOK`, `RENDER_WORKER_DEPLOY_HOOK`, `API_HEALTH_URL` | Post-deploy `/health` retry loop (18 × 10s) |
 
 ## 11. Configuration and Environments
@@ -305,21 +305,21 @@ erDiagram
 
 ## 12. Deployment and Infrastructure
 
-- **Docker (`backend/Dockerfile`)**: Single `node:20-alpine` image installing production deps (`npm ci --omit=dev`), running as non-root `USER node`, exposing port `5000`, defaulting to `node src/server.js`.
-- **Docker Compose (`backend/docker-compose.yml`)**: Runs `api`, 3 `worker` replicas (overriding command to `node src/worker.js`), `prometheus` (`:9090`), and `grafana` (`:3001`) on bridge network `job-network`.
+- **Docker (`backend/Dockerfile`)**: Single `node:20-alpine` image installing production deps (`npm ci --omit=dev`), running as non-root `USER node`, exposing port `5000`, with a `HEALTHCHECK` (`30s` interval, `5000/health` or `10000/`), defaulting to `node src/server.js`.
+- **Docker Compose (`backend/docker-compose.yml`)**: Runs `api`, 3 `worker` replicas (overriding command to `node src/worker.js`), `prom/prometheus:v2.55.1` (`:9090`), and `grafana/grafana:11.3.1` (`:3001`) on bridge network `job-network`, all with `restart: unless-stopped`. Grafana admin credentials default via `${GF_SECURITY_ADMIN_USER:-admin}` / `${GF_SECURITY_ADMIN_PASSWORD:-admin}`.
 - **Render (`backend/render.yaml`)**: Two Docker web services (`job-platform-api` on `/health`, `job-platform-worker` on `/` port `10000`).
-- **CI/CD (`.github/workflows/`)**:
+- **CI/CD (`.github/workflows/`)**: Both workflows enforce least-privilege `permissions: { contents: read }`.
   - `ci.yml`: Runs backend tests (with `redis:7-alpine` service container), frontend tests/build, `npm audit --audit-level=high`, and a Docker build check on push/PR to `main`.
   - `cd.yaml`: Runs on `workflow_run` when `CI` succeeds on a `push` to `main`; triggers both Render deploy hooks and polls `API_HEALTH_URL` for `"OK"`.
 
 ## 13. Cross-Cutting Concerns
 
 - **Logging**: `pino` + `pino-http` (`utils/logger.js`, `middleware/httpLogger.js`) with redaction of `req.headers.authorization`, `req.headers.cookie`, `password`, `token`, and `brevoApiKey`.
-- **Validation**: Zod schemas for env config (`config/env.js`) and request payloads (`middleware/validateRequest.js`).
-- **Security Headers & Proxy**: `helmet()` and `app.set("trust proxy", 1)` for accurate client IP/cookies behind reverse proxies (`app.js`).
+- **Validation**: Zod schemas for env config (`config/env.js`, including production enforcement of non-default JWT secrets) and request payloads (`middleware/validateRequest.js`).
+- **Security Headers & Proxy**: `helmet()` and `app.set("trust proxy", 1)` for accurate client IP/cookies behind reverse proxies (`app.js`). Redis `rediss://` TLS connections verify certificates by default (`REDIS_TLS_REJECT_UNAUTHORIZED !== "false"`).
 - **Error Handling**: Centralized Express error handler (`middleware/errorHandler.js`) and 404 JSON fallback.
-- **Metrics**: `http_request_duration_seconds` and `http_request_total` exclude `/metrics` itself (`app.js`). Dynamic gauges track BullMQ queue counts, active workers, and schedule status counts (`utils/metrics.js`).
-- **Graceful Shutdown**: `server.js` stops sweeper, scheduler, HTTP server, Socket.IO (`QueueEvents`), MongoDB, and Redis on `SIGINT`/`SIGTERM`. `worker.js` stops heartbeats and calls `worker.close()`.
+- **Metrics**: `http_request_duration_seconds` and `http_request_total` exclude `/metrics` itself (`app.js`). Dynamic gauges track BullMQ queue counts, active workers, and schedule status counts with a `2000ms` timeout guard (`utils/metrics.js`). Worker execution counters/histograms (`jobs_processed_total`, `job_execution_duration_seconds`) are recorded via `QueueEvents` (`socket/listeners/queueEvents.js`). Traffic/recovery counters track backpressure rejections, idempotency outcomes, rate-limit blocks, and orphan recoveries/errors.
+- **Graceful Shutdown**: Both `server.js` and `worker.js` handle `SIGINT`/`SIGTERM` by stopping background loops, closing HTTP servers, disconnecting MongoDB (`mongoose.connection.close()`), and quitting Redis (`redisClient.quit()`).
 
 ## 14. Testing Strategy
 
@@ -338,14 +338,13 @@ erDiagram
 | Atomic claim + distributed lock + deterministic idempotency in scheduler | `backend/src/scheduler/schedulerEngine.js` | Prevents duplicate triggers across multiple API replicas at the cost of extra Redis/Mongo round trips per tick |
 | `maxRetriesPerRequest: null` for Redis/BullMQ | `config/redis.js`, `config/queueConnection.js` | Required by BullMQ, but commands hang instead of failing fast if Redis is unreachable |
 | `QueueEvents` bridge + `@socket.io/redis-adapter` | `socket/index.js`, `socket/listeners/queueEvents.js` | Supports multi-instance Socket.IO fan-out for worker events without direct coupling between workers and HTTP servers |
-| Desktop-only CSS gate for dashboard on mobile (`<= 768px`) | `frontend/src/main.jsx`, `frontend/src/styles.css` | Keeps landing page usable on phones while directing authenticated dashboard users to desktop |
+| Root desktop-only gate on mobile (`<= 768px`) | `frontend/src/main.jsx`, `frontend/src/styles.css` | Hides home, auth, and dashboard views on mobile and displays `"Open Queue on a desktop"` |
 
 ## 16. Known Limitations and Technical Debt
 
-- **Redis outage hangs `/metrics`**: `updateDynamicGauges()` (`backend/src/utils/metrics.js`) queries `jobQueue.get*Count()` without checking Redis readiness or enforcing a timeout, so `/metrics` hangs until timeout when Redis is down (confirmed by the CI failure prior to adding a Redis service container).
-- **Hardcoded secret fallbacks & TLS setting**: `backend/src/config/env.js` includes default fallback strings for JWT/access/refresh secrets, and `config/redis.js` / `config/queueConnection.js` set `tls: { rejectUnauthorized: false }` for `rediss://` URLs.
 - **No automated linting/formatting**: No ESLint or Prettier config exists in the repo, and CI does not run a lint step.
-- **Worker health server import naming**: `backend/src/worker.js` line 1 writes `const https = require("http");` (serves plain HTTP despite the variable name).
+- **Cross-origin cookie CSRF hardening**: Production cookies use `sameSite: "none"` (`backend/src/controllers/authController.js`) without an explicit CSRF token or `Origin` check on mutating routes.
+- **No Prometheus alerting rules / CD worker check**: `monitoring/prometheus/prometheus.yml` has no `rule_files:` / `alerting:` config, newly added P1 counters are not yet plotted in `job_platform_dashboard.json`, and `.github/workflows/cd.yaml` verifies only `API_HEALTH_URL`.
+- **Liveness-only `/health`**: `GET /health` returns `200 { status: "OK" }` without checking MongoDB or Redis readiness.
 - **Unused packages**: `morgan` (`backend/package.json` dependencies) and `jest` (`backend/package.json` devDependencies) are installed but not used in active source/tests.
-- **Worker shutdown completeness**: Unlike `server.js`, `worker.js` does not explicitly close the HTTP health server, Mongoose connection, or Redis client during `SIGINT`/`SIGTERM`.
 - **Standalone `LICENSE` file missing**: `package.json` declares `"ISC"`, but no `LICENSE` file exists at the repo root.

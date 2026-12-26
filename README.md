@@ -46,9 +46,9 @@ Web servers degrade when slow or unreliable tasks (such as sending transactional
 - **Real-Time Updates (Socket.IO + Redis Adapter)** — Bridges BullMQ `QueueEvents` (`active`, `progress`, `completed`, `failed`) to authenticated user rooms (`user:<userId>`) and job rooms (`job:<jobId>`) (`backend/src/socket/index.js`, `backend/src/socket/listeners/queueEvents.js`).
 - **Traffic Protection & Idempotency** — Redis sliding-window rate limiter on auth, job, and schedule creation (`backend/src/middleware/rateLimiter.js`), queue backpressure guard returning `503` when waiting jobs exceed `MAX_QUEUE_CAPACITY` (`backend/src/middleware/backpressure.js`), and `Idempotency-Key` deduplication backed by Redis and a unique MongoDB index (`backend/src/middleware/idempotency.js`, `backend/src/models/job.js`).
 - **Authentication & Authorization** — JWT access/refresh tokens (HTTP-only cookies or `Authorization: Bearer`), `bcryptjs` password hashing, and Helmet/CORS middleware (`backend/src/middleware/auth.js`, `backend/src/app.js`).
-- **Observability** — Structured logging via `pino` / `pino-http` with sensitive-field redaction (`backend/src/utils/logger.js`), Prometheus `/metrics` exporter (`backend/src/utils/metrics.js`), and auto-provisioned Grafana dashboards (`monitoring/`).
+- **Observability** — Structured logging via `pino` / `pino-http` with sensitive-field redaction (`backend/src/utils/logger.js`), Prometheus `/metrics` exporter with P0/P1 metrics and a `2000ms` dynamic gauge timeout guard (`backend/src/utils/metrics.js`), and auto-provisioned Grafana dashboards (`monitoring/`).
 - **Email Processor with Simulation Mode** — Sends transactional emails via Brevo REST API when `BREVO_API_KEY` is configured; otherwise simulates dispatch with a 500ms delay (`backend/src/processors/email.processor.js`).
-- **React Dashboard with Mobile Landing Gate** — Dashboard for overview metrics, jobs, schedules, DLQ, worker telemetry, and help/docs (`frontend/src/components/`). On viewports `<= 768px`, the dashboard shows a desktop-recommended notice while the landing page remains accessible (`frontend/src/main.jsx`, `frontend/src/styles.css`).
+- **React Dashboard with Centered Pop-Up Modals & Root Mobile Gate** — Dashboard for overview metrics, jobs, schedules, DLQ, worker telemetry, and help/docs (`frontend/src/components/`). Job/schedule details and confirmations use centered pop-up modals (`ConfirmModal`, `JobDetailModal`, `ScheduleDetailModal`). On viewports `<= 768px`, a root-level gate displays `"Open Queue on a desktop"` instead of the home, auth, or dashboard views (`frontend/src/main.jsx`, `frontend/src/styles.css`).
 
 ## Tech Stack
 
@@ -178,11 +178,12 @@ cp frontend/.env.example frontend/.env
 | `CLIENT_URL` | No | `http://localhost:5173` | Comma-separated allowed CORS origins |
 | `WORKER_ID` | No | `worker_1` | Optional prefix for worker identity (`<WORKER_ID>_<hostname>`) |
 | `WORKER_CONCURRENCY` | No | `5` | Concurrent jobs per worker process |
-| `JWT_SECRET` | Yes* | dev fallback | Base JWT secret (min 10 chars); override in production |
-| `ACCESS_TOKEN_SECRET` | Yes* | dev fallback | Access token signing secret (`JWT_ACCESS_SECRET` checked first in `auth.js`) |
+| `JWT_SECRET` | Yes (prod) | dev fallback | Base JWT secret (min 10 chars); non-default value enforced when `NODE_ENV=production` |
+| `ACCESS_TOKEN_SECRET` | Yes (prod) | dev fallback | Access token signing secret (`JWT_ACCESS_SECRET` checked first in `auth.js`); enforced in prod |
 | `ACCESS_TOKEN_EXPIRES_IN` | No | `15m` | Access token TTL |
-| `REFRESH_TOKEN_SECRET` | Yes* | dev fallback | Refresh token signing secret |
+| `REFRESH_TOKEN_SECRET` | Yes (prod) | dev fallback | Refresh token signing secret; non-default value enforced when `NODE_ENV=production` |
 | `REFRESH_TOKEN_EXPIRES_IN` | No | `7d` | Refresh token TTL |
+| `REDIS_TLS_REJECT_UNAUTHORIZED` | No | `true` | Optional opt-out (`"false"`) for `rediss://` TLS certificate verification |
 | `MAX_QUEUE_CAPACITY` | No | `1000` | Waiting job count threshold before backpressure returns `503` |
 | `RATE_LIMIT_MAX_REQUESTS` | No | `10` | Max requests per sliding window |
 | `RATE_LIMIT_WINDOW_SECONDS` | No | `60` | Sliding window duration in seconds |
@@ -341,24 +342,25 @@ npm run test:load:socket
 
 ## CI/CD & Deployment
 
-- **CI (`.github/workflows/ci.yml`)** — Runs on `push` and `pull_request` to `main`:
+- **CI (`.github/workflows/ci.yml`)** — Runs with `permissions: { contents: read }` on `push` and `pull_request` to `main`:
   - `backend-tests`: Spins up a `redis:7-alpine` service container, installs with `npm ci` on Node 20, runs `npm test` and `npm audit --audit-level=high`.
   - `frontend-tests-and-build`: Node 22, runs `npm ci`, `npm test`, `npm run build`, and `npm audit --audit-level=high`.
   - `docker-build`: Runs after `backend-tests`, verifies `backend/Dockerfile` builds using Docker Buildx with GitHub Actions cache (`type=gha`).
-- **CD (`.github/workflows/cd.yaml`)** — Triggered via `workflow_run` when `CI` completes with `conclusion == 'success'` and `event == 'push'` on `main`:
+- **CD (`.github/workflows/cd.yaml`)** — Runs with `permissions: { contents: read }`, triggered via `workflow_run` when `CI` completes with `conclusion == 'success'` and `event == 'push'` on `main`:
   - Posts to `RENDER_API_DEPLOY_HOOK` and `RENDER_WORKER_DEPLOY_HOOK` (secrets in the `production` GitHub environment).
   - Polls `API_HEALTH_URL` up to 18 times (10s interval) expecting `"OK"`.
+- **Docker & Compose (`backend/Dockerfile`, `backend/docker-compose.yml`)** — Non-root `node:20-alpine` image with container `HEALTHCHECK` (`5000/health` or `10000/`); Compose pins `prom/prometheus:v2.55.1` and `grafana/grafana:11.3.1`, sets `restart: unless-stopped` on all services, and supports `GF_SECURITY_ADMIN_USER`/`GF_SECURITY_ADMIN_PASSWORD` overrides.
 - **Render Blueprint (`backend/render.yaml`)** — Defines `job-platform-api` (`GET /health`, port `5000`) and `job-platform-worker` (`node src/worker.js`, `GET /`, port `10000`) as Docker web services.
 
 ## Future Improvements
 
 Suggestions based on observed gaps in the repository:
 - Add automated ESLint/Prettier linting and type-checking steps to `.github/workflows/ci.yml`.
-- Add a Redis readiness guard or timeout in `updateDynamicGauges()` (`backend/src/utils/metrics.js`) so `/metrics` responds quickly even if Redis is temporarily unavailable.
+- Add Prometheus alert rules and plot the newly exported P1 counters (`backpressure_rejections_total`, `idempotency_events_total`, `rate_limit_blocked_total`, `orphan_jobs_recovered_total`, `orphan_sweeper_errors_total`) on `monitoring/grafana/dashboards/job_platform_dashboard.json`.
+- Add a post-deploy worker health check step to `.github/workflows/cd.yaml` and explicit `Origin`/CSRF validation for cross-origin cookie-authenticated mutating routes.
 - Expand job processors beyond `email` (`backend/src/processors/index.js`).
 - Add a dedicated `LICENSE` file at the repository root to match `"license": "ISC"` in `package.json`.
 - Remove unused dependencies (`morgan` in `backend/package.json` dependencies, `jest` in `devDependencies`) if no longer needed.
-- Restrict `tls.rejectUnauthorized` for production `rediss://` connections (`backend/src/config/redis.js`, `backend/src/config/queueConnection.js`) and remove hardcoded secret fallbacks when `NODE_ENV=production`.
 
 ## License
 
